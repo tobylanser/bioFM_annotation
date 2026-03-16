@@ -10,15 +10,19 @@
 #SBATCH --output=/dartfs-hpc/rc/lab/F/FrostH/members/f007z2t/lamprey_annotation/validation_stress_test/logs/annevo_lamprey_%j.log
 
 set -euo pipefail
+set +u
 source /etc/bashrc
 source ~/.bashrc
+set -u
 
-if [[ -n "${SLURM_SUBMIT_DIR:-}" ]]; then
-  SCRIPT_DIR="${SLURM_SUBMIT_DIR}"
+if [[ -n "${PROJECT_HOME:-}" ]]; then
+  PROJECT_HOME="${PROJECT_HOME}"
+elif [[ -n "${SLURM_SUBMIT_DIR:-}" && -f "${SLURM_SUBMIT_DIR}/SCRIPTS/configs/lamprey_paths.sh" ]]; then
+  PROJECT_HOME="${SLURM_SUBMIT_DIR}"
 else
   SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  PROJECT_HOME="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 fi
-PROJECT_HOME="${PROJECT_HOME:-$(cd "${SCRIPT_DIR}/../.." && pwd)}"
 source "${PROJECT_HOME}/SCRIPTS/configs/lamprey_paths.sh"
 
 ANNEVO_DIR="${ANNEVO_DIR:-${PROJECT_HOME}/external/ANNEVO}"

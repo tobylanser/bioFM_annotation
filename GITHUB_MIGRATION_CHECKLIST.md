@@ -367,23 +367,21 @@ The current best release target is a source-first repository, not a data dump. T
   - local virtual environments and R libraries
   - scheduler logs and ad hoc local artifacts
 
-## Current release status
+## Current staging export
 
-This checkout should be treated as the preferred source-first base for the public repository.
+A first-pass source-first staging tree has been assembled at:
 
-Relative to the older staging exports used during the GitHub-prep cleanup, this tree already:
+- `public_repo_staging/`
 
-- removes `SCRIPTS/archive_2026_02_10/`
-- drops the bundled `SCRIPTS/bin/` helper
-- excludes class-project GeneTEA launchers and the quarantined `class_projects/` material
-- removes many files already classified in this checklist as legacy/debug within `SCRIPTS/01_evo2_pipeline/`, `SCRIPTS/06_validation_stress_test/`, and `SCRIPTS/99_utils/`
-- includes the current manuscript sources and the latest documentation cleanup
+This staging tree includes the recommended core public material and intentionally excludes `RESULTS/`, `GeneTEA/`, raw backups, local environments, and most runtime/build artifacts. It still includes `SCRIPTS/archive_2026_02_10/` for provenance; that directory remains an explicit final-release decision point.
 
-The remaining judgment calls before a public push are therefore small and local:
+A leaner release candidate has also been assembled at:
 
-- whether to keep any tiny example outputs for convenience
-- whether to further prune non-canonical helper scripts inside otherwise active directories
-- whether to export a production `star_env.yml` rather than keeping the current provisional manifest
+- `public_repo_minimal/`
+
+This variant removes `SCRIPTS/archive_2026_02_10/`, drops the bundled `SCRIPTS/bin/` helper, excludes class-project GeneTEA figure-side-project launchers, and removes a small number of obvious debug leftovers. If the goal is a cleaner default GitHub starting point rather than a provenance-heavy handoff, `public_repo_minimal/` is the better base.
+
+After the follow-up pruning pass, `public_repo_minimal/` also removes many files already classified in this checklist as legacy/debug within `SCRIPTS/01_evo2_pipeline/`, `SCRIPTS/06_validation_stress_test/`, and `SCRIPTS/99_utils/`. It should now be treated as the preferred default base for a first public push.
 
 ---
 

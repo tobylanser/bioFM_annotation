@@ -10,12 +10,14 @@
 
 set -euo pipefail
 
-if [[ -n "${SLURM_SUBMIT_DIR:-}" ]]; then
-  SCRIPT_DIR="${SLURM_SUBMIT_DIR}"
+if [[ -n "${PROJECT_HOME:-}" ]]; then
+  PROJECT_HOME="${PROJECT_HOME}"
+elif [[ -n "${SLURM_SUBMIT_DIR:-}" && -f "${SLURM_SUBMIT_DIR}/SCRIPTS/configs/lamprey_paths.sh" ]]; then
+  PROJECT_HOME="${SLURM_SUBMIT_DIR}"
 else
   SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  PROJECT_HOME="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 fi
-PROJECT_HOME="${PROJECT_HOME:-$(cd "${SCRIPT_DIR}/../.." && pwd)}"
 source "${PROJECT_HOME}/SCRIPTS/configs/lamprey_paths.sh"
 
 PYTHON_BIN="${ANNEVO_POST_PYTHON:-python}"

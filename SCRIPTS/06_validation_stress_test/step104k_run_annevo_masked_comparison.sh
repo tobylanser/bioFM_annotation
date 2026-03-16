@@ -4,19 +4,22 @@
 #SBATCH --gres=gpu:1
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=64G
-#SBATCH --time=16:00:00
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=48G
+#SBATCH --time=08:00:00
 #SBATCH --output=/dartfs-hpc/rc/lab/F/FrostH/members/f007z2t/lamprey_annotation/validation_stress_test/logs/annevo_masked_cmp_%j.log
 
 set -eo pipefail
 source /etc/bashrc
 source ~/.bashrc
 
-if [[ -n "${SLURM_SUBMIT_DIR:-}" ]]; then
-  PROJECT_HOME="$(cd "${SLURM_SUBMIT_DIR}/../.." && pwd)"
+if [[ -n "${PROJECT_HOME:-}" ]]; then
+  PROJECT_HOME="${PROJECT_HOME}"
+elif [[ -n "${SLURM_SUBMIT_DIR:-}" && -f "${SLURM_SUBMIT_DIR}/SCRIPTS/configs/lamprey_paths.sh" ]]; then
+  PROJECT_HOME="${SLURM_SUBMIT_DIR}"
 else
-  PROJECT_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  PROJECT_HOME="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 fi
 source "${PROJECT_HOME}/SCRIPTS/configs/lamprey_paths.sh"
 
@@ -37,7 +40,7 @@ EVO2_FASTA="${EVO2_FASTA:-${POST_DIR}/evo2_masked.proteins.fa}"
 ANNEVO_GFF="${ANNEVO_GFF:-${VAL_DIR}/annevo_masked/annevo_masked.gff}"
 ANNEVO_FASTA="${ANNEVO_FASTA:-${ANNEVO_POST_DIR}/annevo_masked.proteins.fa}"
 BRAKER_EMB="${BRAKER_EMB:-${ANNEVO_CMP_DIR}/braker_masked_embeddings.pt}"
-EVO2_EMB="${EVO2_EMB:-${ANNEVO_CMP_DIR}/evo2_masked_embeddings.pt}"
+EVO2_EMB="${EVO2_EMB:-${WITHHELD_DIR}/evo2_masked_embeddings.pt}"
 ANNEVO_EMB="${ANNEVO_EMB:-${ANNEVO_POST_DIR}/annevo_masked_embeddings.pt}"
 
 mkdir -p "${ANNEVO_CMP_DIR}" "${PROJECT_HOME}/RESULTS/tables" "${PROJECT_HOME}/RESULTS/figures"
@@ -49,20 +52,32 @@ python "${PROJECT_HOME}/SCRIPTS/06_validation_stress_test/step104d_compare_maske
   --annevo "${ANNEVO_GFF}" \
   --output "${ANNEVO_CMP_DIR}"
 
-python "${PROJECT_HOME}/SCRIPTS/06_validation_stress_test/embed_fasta_esm2.py" \
-  --fasta "${BRAKER_FASTA}" \
-  --output "${BRAKER_EMB}" \
-  --batch-size 64
+if [[ ! -s "${BRAKER_EMB}" ]]; then
+  python "${PROJECT_HOME}/SCRIPTS/06_validation_stress_test/embed_fasta_esm2.py" \
+    --fasta "${BRAKER_FASTA}" \
+    --output "${BRAKER_EMB}" \
+    --batch-size 64
+else
+  echo "Reusing existing BRAKER embeddings: ${BRAKER_EMB}"
+fi
 
-python "${PROJECT_HOME}/SCRIPTS/06_validation_stress_test/embed_fasta_esm2.py" \
-  --fasta "${EVO2_FASTA}" \
-  --output "${EVO2_EMB}" \
-  --batch-size 64
+if [[ ! -s "${EVO2_EMB}" ]]; then
+  python "${PROJECT_HOME}/SCRIPTS/06_validation_stress_test/embed_fasta_esm2.py" \
+    --fasta "${EVO2_FASTA}" \
+    --output "${EVO2_EMB}" \
+    --batch-size 64
+else
+  echo "Reusing existing Evo2 embeddings: ${EVO2_EMB}"
+fi
 
-python "${PROJECT_HOME}/SCRIPTS/06_validation_stress_test/embed_fasta_esm2.py" \
-  --fasta "${ANNEVO_FASTA}" \
-  --output "${ANNEVO_EMB}" \
-  --batch-size 64
+if [[ ! -s "${ANNEVO_EMB}" ]]; then
+  python "${PROJECT_HOME}/SCRIPTS/06_validation_stress_test/embed_fasta_esm2.py" \
+    --fasta "${ANNEVO_FASTA}" \
+    --output "${ANNEVO_EMB}" \
+    --batch-size 64
+else
+  echo "Reusing existing ANNEVO embeddings: ${ANNEVO_EMB}"
+fi
 
 python "${PROJECT_HOME}/SCRIPTS/06_validation_stress_test/compare_masked_structural_recovery.py" \
   --truth-emb "${TRUTH_EMB}" \

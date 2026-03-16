@@ -10,11 +10,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "${SCRIPT_DIR}/../configs/lamprey_paths.sh"
-
-if [ -f "${MINICONDA_PROFILE}" ]; then
-  source "${MINICONDA_PROFILE}"
+if [ -f "/optnfs/common/miniconda3/etc/profile.d/conda.sh" ]; then
+  source "/optnfs/common/miniconda3/etc/profile.d/conda.sh"
 else
   echo "conda.sh not found" >&2
   exit 1
@@ -22,4 +19,4 @@ fi
 
 conda activate esm2_env
 
-python "${PROJECT_HOME}/SCRIPTS/05_scrnaseq_downstream/subset_immune_from_global.py"
+python /dartfs-hpc/rc/home/t/f007z2t/lamprey_annotation/SCRIPTS/05_scrnaseq_downstream/subset_immune_from_global.py

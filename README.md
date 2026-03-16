@@ -11,6 +11,16 @@ The current project-level migration and cleanup guide is:
 
 - `GITHUB_MIGRATION_CHECKLIST.md`
 
+The local publish workflow for keeping `public_repo_minimal/` in sync lives in:
+
+- `PUBLIC_RELEASE_WORKFLOW.md`
+- `repo_tools/sync_public_repo_minimal.sh`
+
+Public update rule:
+
+- when you make public-facing changes, run `repo_tools/sync_public_repo_minimal.sh`
+- then commit and push from `public_repo_minimal/`
+
 ## Repository layout
 
 ```text
@@ -19,6 +29,7 @@ lamprey_annotation/
 ├── containers.md
 ├── GITHUB_MIGRATION_CHECKLIST.md
 ├── PIPELINE_DOCUMENTATION.md
+├── PUBLIC_RELEASE_WORKFLOW.md
 ├── envs/
 │   ├── esm2_env.yml
 │   ├── evo2_env.yml
@@ -27,7 +38,7 @@ lamprey_annotation/
 │   ├── 01_evo2_pipeline/
 │   ├── 02_braker_pipeline/
 │   ├── 03_esm2_annotation/
-│   ├── 04_integration/
+│   ├── 04_orthogroups/
 │   ├── 05_scrnaseq_downstream/
 │   ├── 06_validation_stress_test/
 │   ├── 07_analysis_figures/
@@ -35,6 +46,8 @@ lamprey_annotation/
 │   ├── 99_utils/
 │   ├── analysis/
 │   └── configs/
+├── repo_tools/
+│   └── sync_public_repo_minimal.sh
 └── sn-article-template/
     ├── ANNEVO_RESPONSE_PLAN.md
     ├── COLLEAGUE_COMMENTS_LOG.md
@@ -49,13 +62,13 @@ lamprey_annotation/
 Quick orientation:
 
 - `SCRIPTS/`
-  - pipeline and analysis code
+  - primary pipeline and analysis code
 - `envs/`
-  - conda environment manifests
+  - conda environment manifests and runtime notes
 - `sn-article-template/`
-  - manuscript and supplement source
+  - manuscript and supplement source files
 - `GITHUB_MIGRATION_CHECKLIST.md`
-  - repo/release cleanup and provenance notes
+  - release-boundary, provenance, and GitHub-prep notes
 
 ## Current canonical script areas
 
@@ -122,7 +135,7 @@ Confirmed external lab-side assets currently used by the manuscript pipeline inc
   - it was developed for a class side project using these data and should not be part of the manuscript-facing or default public source tree here
   - if needed for reproduction, document it as a separate dependency rather than vendoring its nested repository into this one
 - `class_projects/`
-  - local-only quarantine area for side-project material in the working tree
+  - local-only quarantine area for side-project material, including the separated GeneTEA class project
   - do not treat it as part of the manuscript-facing repo boundary
 
 ## Recommended public repo boundary
@@ -142,6 +155,7 @@ If this directory is turned into the public GitHub repo, the default source tree
 - exclude by default:
   - `RESULTS/`
   - `GeneTEA/`
+  - `class_projects/`
   - `RAW_BACKUP/`
   - local envs, local R libraries, logs, Overleaf bundles, and LaTeX build products
 
