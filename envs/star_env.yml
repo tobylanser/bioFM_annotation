@@ -1,0 +1,11 @@
+name: star_env
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+
+# Note:
+# No live `star_env` export was available on this machine during the March 13, 2026
+# GitHub-prep audit. This file therefore remains provisional.
+# Use SCRIPTS/configs/star_env_backup.yml as the best available backup-derived source
+# until a live export from the production STAR/Cell Ranger support environment is captured.

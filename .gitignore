@@ -1,0 +1,76 @@
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+
+# R / misc local state
+.Rhistory
+.RData
+.DS_Store
+R_libs/
+.agent/
+.claude/
+
+# Conda / local env noise
+.conda/
+
+# Logs and scheduler outputs
+logs/
+SCRIPTS/logs/
+slurm-*.out
+*.err
+
+# LaTeX build products
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.nav
+*.out
+*.run.xml
+*.snm
+*.synctex.gz
+*.toc
+
+# Generated PDFs from local builds
+sn-article-template/*.pdf
+
+# Large analysis products and binary intermediates
+*.bam
+*.bai
+*.cram
+*.crai
+*.dmnd
+*.faiss
+*.fq
+*.fastq
+*.fastq.gz
+*.h5
+*.h5ad
+*.npz
+*.npy
+*.pt
+*.pth
+*.sif
+*.tar.gz
+
+# Project-generated results that should be documented, not versioned wholesale
+RESULTS/data/
+RESULTS/tables/
+RESULTS/figures/
+
+# Bundles and ad hoc exports
+overleaf_bundle/
+overleaf_bundle.tar.gz
+
+# Vendored / nested repositories and scratch archives
+GeneTEA/
+class_projects/
+RAW_BACKUP/
+archive_legacy/

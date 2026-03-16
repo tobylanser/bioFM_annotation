@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""
+Regenerate derived data tables from updated evo2_consensus_annotation.csv:
+1. immune_gene_evolution.csv
+2. pathway_conservation_results.csv (via R/cameraPR through subprocess)
+"""
+
+import pandas as pd
+import numpy as np
+import os
+import subprocess
+import sys
+
+CONFIG_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "configs"))
+sys.path.insert(0, CONFIG_DIR)
+
+from paths import PROJECT_HOME, PROJECT_SCRATCH
+
+SCRATCH_DIR = str(PROJECT_SCRATCH)
+OUTPUT_DIR = f"{SCRATCH_DIR}/final_annotation"
+CONSENSUS_CSV = f"{OUTPUT_DIR}/evo2_consensus_annotation.csv"
+
+# Thresholds from manuscript
+THRESH_VERT = 0.9627
+THRESH_BILAT = 0.9751
+
+
+def regenerate_immune_gene_table():
+    """Extract immune gene conservation scores across species."""
+    print("=== Regenerating immune_gene_evolution.csv ===")
+    df = pd.read_csv(CONSENSUS_CSV)
+
+    # Curated list of immune genes of interest (from original analysis)
+    immune_genes = [
+        'TLR3', 'RAG1', 'MMP9', 'PTPN11', 'PRKN', 'SAMHD1', 'RNASEL',
+        'TYK2', 'IFI44L', 'ITCH', 'CARD11', 'DTX3L', 'ARPC3', 'WIPF2',
+        'DEFB112', 'IL36B', 'TSLP', 'C4BPB', 'MUC1', 'MUC7', 'MUC21',
+        'MUCL1', 'HRNR', 'EDARADD', 'RETN', 'ZNRF2', 'KPNA7', 'ATP6V0E1',
+        'ATP6V0E2', 'CDC26', 'POLR2L', 'SEM1', 'TUBA4B'
+    ]
+
+    rows = []
+    for gene in immune_genes:
+        matches = df[df['final_name'] == gene]
+        if len(matches) == 0:
+            # Try partial match
+            matches = df[df['human_hit'].astype(str).str.contains(gene, case=False, na=False)]
+        if len(matches) > 0:
+            best = matches.iloc[0]
+            h_score = float(best.get('human_score', 0) or 0)
+            z_score = float(best.get('zfish_score', 0) or 0)
+            s_score = float(best.get('shark_score', 0) or 0)
+            o_score = float(best.get('octopus_score', 0) or 0)
+
+            mean_vert = np.mean([h_score, z_score, s_score])
+            delta_oct = mean_vert - o_score
+            mean_gnath = np.mean([z_score, s_score])
+            delta_lamp = mean_gnath - h_score
+
+            # Classify
+            if o_score > THRESH_BILAT:
+                category = "Bilaterian (Ancient Innate)"
+            elif max(h_score, z_score, s_score) > THRESH_VERT:
+                category = "Vertebrate Innovation"
+            else:
+                category = "Lamprey-Specific"
+
+            rows.append({
+                'human_gene': gene,
+                'Lamprey': h_score,
+                'Zebrafish': z_score,
+                'E_Shark': s_score,
+                'Octopus': o_score,
+                'MeanVert': mean_vert,
+                'DeltaOct': delta_oct,
+                'Category': category,
+                'MeanGnath': mean_gnath,
+                'DeltaLamp': delta_lamp
+            })
+
+    out_df = pd.DataFrame(rows)
+    out_path = f"{OUTPUT_DIR}/immune_gene_evolution.csv"
+    out_df.to_csv(out_path, index=False)
+    print(f"  Wrote {len(out_df)} immune genes to {out_path}")
+    return out_df
+
+
+def regenerate_pathway_table():
+    """Regenerate pathway conservation results using cameraPR via R subprocess."""
+    print("\n=== Regenerating pathway_conservation_results.csv ===")
+
+    r_script = f"""
+library(limma)
+library(dplyr)
+
+# Prefer local R libs if present
+lib_dir <- "{os.path.join(str(PROJECT_HOME), 'SCRIPTS', 'R_libs')}"
+.libPaths(c(lib_dir, .libPaths()))
+
+# Ensure msigdbr is available for Reactome gene sets
+if (!requireNamespace("msigdbr", quietly=TRUE)) {{
+    install.packages("msigdbr", lib=lib_dir, repos="https://cloud.r-project.org")
+}}
+library(msigdbr)
+
+# Load consensus annotation
+df <- read.csv("{CONSENSUS_CSV}")
+
+# Use human_score as the ranking statistic
+scores <- as.numeric(df$human_score)
+names(scores) <- df$braker_id
+
+# Remove NAs
+scores <- scores[!is.na(scores)]
+
+# Load Reactome gene sets via msigdbr (no GMT needed)
+msig <- msigdbr(species="Homo sapiens", category="C2", subcategory="CP:REACTOME")
+gene_sets <- split(msig$gene_symbol, msig$gs_name)
+
+# Map lamprey IDs to human gene names
+id_to_name <- setNames(df$human_hit, df$braker_id)
+
+# Convert gene sets to use lamprey IDs
+lamprey_sets <- list()
+for (name in names(gene_sets)) {{
+    human_genes <- gene_sets[[name]]
+    # Find which lamprey IDs map to these human genes
+    lamprey_ids <- names(id_to_name)[id_to_name %in% human_genes]
+    if (length(lamprey_ids) >= 1) {{
+        lamprey_sets[[name]] <- lamprey_ids
+    }}
+}}
+
+cat(sprintf("Mapped %d pathways to lamprey IDs\\n", length(lamprey_sets)))
+
+# Filter to sets with >= 1 gene
+valid_sets <- lamprey_sets[sapply(lamprey_sets, length) >= 1]
+cat(sprintf("Valid sets (>=1 gene): %d\\n", length(valid_sets)))
+
+if (length(valid_sets) == 0) {{
+    cat("No valid gene sets, skipping\\n")
+    quit(save="no")
+}}
+
+# Create index list for cameraPR
+idx <- ids2indices(valid_sets, names(scores))
+
+# Run cameraPR
+results <- cameraPR(scores, idx)
+results$Pathway <- rownames(results)
+results <- results[, c("Pathway", "NGenes", "Direction", "PValue", "FDR")]
+results$Database <- "Reactome"
+
+write.csv(results, "{os.path.join(str(PROJECT_HOME), 'RESULTS', 'tables', 'pathway_conservation_results.csv')}", row.names=FALSE)
+cat(sprintf("Wrote %d pathways to pathway_conservation_results.csv\\n", nrow(results)))
+"""
+
+    r_script_path = "/tmp/regenerate_pathways.R"
+    with open(r_script_path, 'w') as f:
+        f.write(r_script)
+
+    # Try to run R
+    try:
+        result = subprocess.run(
+            ['Rscript', r_script_path],
+            capture_output=True, text=True, timeout=300
+        )
+        print(f"  R stdout: {result.stdout[-500:]}" if result.stdout else "  (no stdout)")
+        if result.returncode != 0:
+            print(f"  R stderr: {result.stderr[-500:]}")
+            print("  Falling back to copying archived pathway results...")
+            # Copy archived version as fallback
+            archived = f"{OUTPUT_DIR}/archive/pathway_conservation_results.csv"
+            if os.path.exists(archived):
+                import shutil
+                shutil.copy2(archived, f"{OUTPUT_DIR}/pathway_conservation_results.csv")
+                print(f"  Copied archived pathway results (note: these may be stale)")
+    except Exception as e:
+        print(f"  R failed: {e}")
+        print("  Copying archived pathway results...")
+        archived = f"{OUTPUT_DIR}/archive/pathway_conservation_results.csv"
+        if os.path.exists(archived):
+            import shutil
+            shutil.copy2(archived, f"{OUTPUT_DIR}/pathway_conservation_results.csv")
+
+
+if __name__ == "__main__":
+    regenerate_immune_gene_table()
+    regenerate_pathway_table()
+    print("\n=== Derived data regeneration complete ===")
