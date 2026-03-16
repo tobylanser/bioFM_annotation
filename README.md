@@ -21,6 +21,26 @@ Public update rule:
 - when you make public-facing changes, run `repo_tools/sync_public_repo_minimal.sh`
 - then commit and push from `public_repo_minimal/`
 
+## Conceptual pipeline
+
+```mermaid
+flowchart LR
+    A[Genome assembly and baseline annotation] --> B
+    B{Discovery layer} --> B1[BRAKER]
+    B --> B2[Evo2]
+    B --> B3[ANNEVO benchmark]
+    B1 --> C[Predicted coding loci and proteins]
+    B2 --> C
+    B3 --> C
+    C --> D[Translation correction and filtering]
+    D --> E[ESM-2 protein embeddings]
+    E --> F[FAISS orthology assignment]
+    F --> G[Consensus annotation and semantic rescue]
+    G --> H[Evolutionary analyses]
+    G --> I[UTR-aware scRNA reference]
+    G --> J[Manuscript figures and tables]
+```
+
 ## Repository layout
 
 ```text
