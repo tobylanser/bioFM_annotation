@@ -27,7 +27,13 @@ except ImportError:
     from vortex.model.tokenizer import CharLevelTokenizer
     from vortex.model.utils import dotdict
 
-# Full 7B-1M configuration for StripedHyena
+# Full 7B-1M configuration for StripedHyena.
+# This mirrors the official Arc `evo2-7b-1m.yml` release config, with two
+# pragmatic inference fallbacks for this deployment:
+# - `use_fp8_input_projections=False` because we are not relying on
+#   Transformer Engine for the 7B run.
+# - `use_flash_attn=False` because this path is intended to stay runnable in
+#   the existing lightweight containerized setup.
 EVO2_7B_CONFIG = {
     "model_name": "shc-evo2-7b-8k-2T-v2",
     "vocab_size": 512,
@@ -50,7 +56,7 @@ EVO2_7B_CONFIG = {
     "mlp_output_init_method": "torch.nn.init.zeros_",
     "eps": 0.000001,
     "state_size": 16,
-    "rotary_emb_base": 100000000000,
+    "rotary_emb_base": 10000,
     "rotary_emb_scaling_factor": 128,
     "use_interpolated_rotary_pos_emb": True,
     "make_vocab_size_divisible_by": 8,

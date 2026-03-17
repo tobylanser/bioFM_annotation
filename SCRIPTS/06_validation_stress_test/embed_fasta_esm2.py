@@ -36,12 +36,21 @@ def main() -> None:
 
     embedding_dict = {}
     sequences = []
+    truncated = 0
+    raw_lengths = []
     for record in SeqIO.parse(str(fasta), "fasta"):
-        seq = str(record.seq).replace("*", "").replace("X", "")[:1022]
+        cleaned = str(record.seq).replace("*", "").replace("X", "")
+        raw_lengths.append(len(cleaned))
+        if len(cleaned) > 1022:
+            truncated += 1
+        seq = cleaned[:1022]
         if len(seq) >= 10:
             sequences.append((record.id, seq))
 
     print(f"Sequences to embed: {len(sequences)}")
+    if raw_lengths:
+        print(f"Raw protein length range: {min(raw_lengths)}-{max(raw_lengths)} aa")
+        print(f"Proteins truncated to 1022 aa: {truncated}")
     with torch.no_grad():
         for i in tqdm(range(0, len(sequences), args.batch_size), desc=f"Embedding {fasta.name}"):
             batch = sequences[i:i + args.batch_size]

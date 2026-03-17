@@ -43,8 +43,8 @@ echo "TMP_DIR=${TMP_DIR}"
 
 "${PYTHON_BIN}" "${ANNEVO_DIR}/annotation.py" \
   --genome "${GENOME_FASTA}" \
-  --model "${MODEL_PATH}" \
+  --model_path "${MODEL_PATH}" \
   --output "${OUT_GFF}" \
-  --working_dir "${TMP_DIR}"
+  --tmp_path "${TMP_DIR}"
 
 echo "ANNEVO lamprey inference complete: ${OUT_GFF}"

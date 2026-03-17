@@ -93,7 +93,8 @@ def build_name_atlas():
             raw_id = str(row['ensembl_id']) # e.g. ENSPMAG00000000001.1
             clean_id = raw_id.split('.')[0] # e.g. ENSPMAG00000000001
             final_name = str(row.get('final_name', clean_id))
-            if final_name != 'nan' and 'Uncharacterized' not in final_name:
+            confidence = str(row.get('confidence', ''))
+            if confidence == 'High' and final_name != 'nan' and 'Uncharacterized' not in final_name:
                 id_to_name[clean_id] = final_name.upper()
 
     # 2. ESM results for Evo2
@@ -104,7 +105,8 @@ def build_name_atlas():
         for _, row in df_evo.iterrows():
             raw_id = str(row['braker_id'])
             final_name = str(row.get('final_name', raw_id))
-            if raw_id != final_name and final_name != 'nan' and 'Uncharacterized' not in final_name:
+            confidence = str(row.get('confidence', ''))
+            if confidence == 'High' and raw_id != final_name and final_name != 'nan' and 'Uncharacterized' not in final_name:
                  id_to_name[raw_id] = final_name.upper()
                  # clean id
                  clean = raw_id.split('_T')[0].split('.t')[0]

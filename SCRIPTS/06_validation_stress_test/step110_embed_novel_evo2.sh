@@ -55,14 +55,23 @@ def main():
     # Load sequences
     # For Evo2 novel models, IDs are already unique transcript names
     sequences = []
+    truncated = 0
+    raw_lengths = []
     for record in SeqIO.parse(PROTEIN_FASTA, "fasta"):
-        seq = str(record.seq).replace('*', '').replace('X', '')[:1022]
+        cleaned = str(record.seq).replace('*', '').replace('X', '')
+        raw_lengths.append(len(cleaned))
+        if len(cleaned) > 1022:
+            truncated += 1
+        seq = cleaned[:1022]
         if len(seq) >= 10 and record.id not in embedding_dict:
             sequences.append((record.id, seq))
     
     print(f"Total novel proteins: {len(sequences) + len(embedding_dict)}")
     print(f"Already embedded: {len(embedding_dict)}")
     print(f"Remaining: {len(sequences)}")
+    if raw_lengths:
+        print(f"Raw protein length range: {min(raw_lengths)}-{max(raw_lengths)} aa")
+        print(f"Proteins truncated to 1022 aa: {truncated}")
     
     if not sequences:
         print("All done!")

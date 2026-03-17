@@ -245,6 +245,7 @@ That still lets us cite ANNEVO responsibly without overextending.
 1. Build a full ANNEVO -> ESM-2/FAISS -> rescue-space pipeline branch.
 2. Quantify named ortholog rate and no-match rescue recovery.
 3. Test downstream scRNA utility if technically feasible.
+4. Test ANNEVO explicitly as a replacement for Evo2 in the discovery/rescue stage while keeping the current Ensembl-anchored UTR-aware scRNA reference unchanged.
 
 ### P4: manuscript packaging
 
@@ -264,11 +265,14 @@ That still lets us cite ANNEVO responsibly without overextending.
 ### Analysis tasks
 
 - [x] Locate/install ANNEVO code and dependencies
-- [ ] Run ANNEVO on hard-masked zebrafish benchmark
-- [ ] Run ANNEVO on lamprey genome
-- [ ] Convert ANNEVO output into protein/annotation forms compatible with the semantic layer
-- [ ] Run ANNEVO-derived proteins through ESM-2/FAISS assignment
-- [ ] Compare ortholog naming and rescue-space counts against Evo2/BRAKER2
+- [x] Run ANNEVO on hard-masked zebrafish benchmark
+- [x] Run ANNEVO on lamprey genome
+- [x] Convert ANNEVO output into protein/annotation forms compatible with the semantic layer
+- [x] Prepare ANNEVO lamprey semantic-rescue scripts
+- [x] Run ANNEVO lamprey proteins through ESM-2 embedding
+- [x] Run ANNEVO lamprey semantic assignment against the standard reference panel
+- [x] QC the initial ANNEVO semantic CSV and patch source-selection bias in the semantic annotator
+- [ ] Compare ortholog naming and rescue-space counts against refreshed Evo2/BRAKER2
 
 ### Figure tasks
 
@@ -354,6 +358,59 @@ These findings were checked against the public ANNEVO repository and the current
 - Lamprey ANNEVO runner scaffolding has been added:
   - [../SCRIPTS/06_validation_stress_test/step104l_run_annevo_lamprey.sh](../SCRIPTS/06_validation_stress_test/step104l_run_annevo_lamprey.sh)
   - [../SCRIPTS/06_validation_stress_test/step104m_postprocess_annevo_lamprey.sh](../SCRIPTS/06_validation_stress_test/step104m_postprocess_annevo_lamprey.sh)
+- Lamprey ANNEVO structure jobs completed cleanly:
+  - `7717444`: ANNEVO lamprey inference
+  - `7717445`: ANNEVO lamprey postprocessing
+- Resulting outputs now exist:
+  - `/dartfs-hpc/scratch/f007z2t/lamprey_annotation/annevo_lamprey/annevo_lamprey.gff`
+  - `/dartfs-hpc/scratch/f007z2t/lamprey_annotation/annevo_lamprey_postprocessed/annevo_lamprey.gtf`
+  - `/dartfs-hpc/scratch/f007z2t/lamprey_annotation/annevo_lamprey_postprocessed/annevo_lamprey.transcripts.fa`
+  - `/dartfs-hpc/scratch/f007z2t/lamprey_annotation/annevo_lamprey_postprocessed/annevo_lamprey.proteins.fa`
+- Lamprey semantic-assignment scaffolding is now prepared:
+  - [../SCRIPTS/06_validation_stress_test/annotate_lamprey_semantic_consensus.py](../SCRIPTS/06_validation_stress_test/annotate_lamprey_semantic_consensus.py)
+  - [../SCRIPTS/06_validation_stress_test/step104n_embed_annevo_lamprey.sh](../SCRIPTS/06_validation_stress_test/step104n_embed_annevo_lamprey.sh)
+  - [../SCRIPTS/06_validation_stress_test/step104o_annotate_annevo_lamprey.sh](../SCRIPTS/06_validation_stress_test/step104o_annotate_annevo_lamprey.sh)
+  - [../SCRIPTS/06_validation_stress_test/step104p_submit_annevo_lamprey_semantic_chain.sh](../SCRIPTS/06_validation_stress_test/step104p_submit_annevo_lamprey_semantic_chain.sh)
+- Lamprey semantic jobs completed:
+  - `7717815`: ANNEVO lamprey ESM-2 embedding
+  - `7717816`: ANNEVO lamprey semantic annotation
+- Resulting semantic outputs now exist:
+  - `/dartfs-hpc/scratch/f007z2t/lamprey_annotation/esm2_results/annevo_lamprey_embeddings.pt`
+  - `/dartfs-hpc/scratch/f007z2t/lamprey_annotation/final_annotation/annevo_lamprey_consensus_annotation.csv`
+- Initial QC on the first semantic CSV exposed an important annotation-rule problem:
+  - the first version of [../SCRIPTS/06_validation_stress_test/annotate_lamprey_semantic_consensus.py](../SCRIPTS/06_validation_stress_test/annotate_lamprey_semantic_consensus.py)
+    assigned `Human` first whenever the human cosine cleared threshold
+  - this was too permissive because many proteins had even stronger Zebrafish or
+    Shark hits, but were still labeled `Human`
+  - the result was an implausibly high `High`-confidence rate (`12,716 / 12,971`,
+    `98.0%`) and a heavily Human-skewed source mix (`12,363` Human assignments)
+- Motivation for the patch:
+  - the ANNEVO branch should be judged on real semantic recoverability, not on
+    source-order bias in the consensus code
+  - overcalling Human names would make ANNEVO look artificially decisive and
+    would not be a fair comparison to the refreshed Evo2/BRAKER branches
+- The semantic annotator was patched and rerun in place:
+  - it now chooses the best vertebrate hit by score across Human, Zebrafish, and Shark
+  - borderline wins are downgraded to `Medium` when the top vertebrate score
+    barely beats the runner-up
+  - original permissive CSV retained for provenance:
+    `/dartfs-hpc/scratch/f007z2t/lamprey_annotation/final_annotation/annevo_lamprey_consensus_annotation.pre_scorefix_20260317.csv`
+  - corrected rerun job:
+    `7719467`
+- Corrected semantic summary:
+  - `High`: `10,938 / 12,971` (`84.3%`)
+  - `Medium`: `2,031`
+  - `Low`: `2`
+  - source mix:
+    - `Shark`: `5,398`
+    - `Zebrafish`: `4,630`
+    - `Human`: `2,834`
+    - `Lamprey_Ensembl`: `107`
+- Practical interpretation:
+  - the ANNEVO structure and embedding outputs look technically sound
+  - the corrected semantic CSV is now plausible enough to compare downstream
+  - however, many assignments remain close across vertebrate anchors, so the
+    `Medium` class should be retained rather than collapsed into `High`
 
 ### scRNA comparison fairness
 
@@ -367,7 +424,7 @@ These findings were checked against the public ANNEVO repository and the current
 
 - **Zebrafish ANNEVO benchmark:** feasible now
 - **Lamprey structure benchmark:** feasible now
-- **Lamprey semantic benchmark:** feasible after ANNEVO GFF postprocessing to proteins
+- **Lamprey semantic benchmark:** feasible now, with initial QC and bias correction completed
 - **Lamprey scRNA benchmark:** possible only as a limited downstream usability test
 
 ## 11. Immediate Recommendation After P1
@@ -421,3 +478,14 @@ Proceed in two phases:
    - only promote it to a main-text figure if the result clearly strengthens the paper's true contribution
 
 The strategic goal is not to beat ANNEVO at being ANNEVO. The goal is to show that even very strong sequence-only structure prediction still leaves the central divergent-genome problem unsolved unless semantic assignment and downstream biological validation are added.
+
+## 13. Immediate Next Steps
+
+1. Let the corrected raw Evo2 lamprey rerun complete so ANNEVO is compared against the refreshed Evo2 branch, not the stale one.
+2. Use the corrected ANNEVO semantic CSV, not the pre-patch permissive version:
+   - `annevo_lamprey_consensus_annotation.csv`
+3. Compare ANNEVO semantic outputs against refreshed Evo2 and existing BRAKER outputs:
+   - high-confidence ortholog yield
+   - rescue-space counts
+   - representative immune/developmental recoveries
+4. Decide whether the ANNEVO comparison is strong enough for a main-text panel or belongs in the supplement.

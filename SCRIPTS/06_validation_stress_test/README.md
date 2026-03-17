@@ -31,6 +31,7 @@ The most important manuscript-facing scripts here are:
 Active ANNEVO benchmark scaffolding also lives here:
 
 - `postprocess_annevo_predictions.py`
+- `annotate_lamprey_semantic_consensus.py`
 - `compare_postprocessed_masked_genomic_plus_annevo.py`
 - `compare_masked_structural_recovery.py`
 - `step104i_run_annevo_zebrafish_masked.sh`
@@ -38,6 +39,9 @@ Active ANNEVO benchmark scaffolding also lives here:
 - `step104k_run_annevo_masked_comparison.sh`
 - `step104l_run_annevo_lamprey.sh`
 - `step104m_postprocess_annevo_lamprey.sh`
+- `step104n_embed_annevo_lamprey.sh`
+- `step104o_annotate_annevo_lamprey.sh`
+- `step104p_submit_annevo_lamprey_semantic_chain.sh`
 
 ## Caution
 
