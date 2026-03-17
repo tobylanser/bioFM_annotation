@@ -26,6 +26,9 @@ BRAKER_EMB_DIR = SCRATCH_DIR / "esm2_results" / "braker_embeddings"
 OUTPUT_DIR = SCRATCH_DIR / "final_annotation"
 
 DIM = 1280
+THRESH_VERT = 0.9627
+THRESH_MED = 0.85
+AMBIG_MARGIN = 0.005
 
 def load_embeddings_pt_consolidated(path):
     print(f"Loading {path}...")
@@ -68,6 +71,18 @@ def get_best_match(query_matrix, target_matrix, target_names):
     best_scores = D.flatten()
     return best_names, best_scores
 
+
+def choose_best_vertebrate(h_gene, h_score, z_gene, z_score, s_gene, s_score):
+    candidates = [
+        ("Human", h_gene, h_score),
+        ("Zebrafish", z_gene, z_score),
+        ("Shark", s_gene, s_score),
+    ]
+    candidates.sort(key=lambda item: item[2], reverse=True)
+    best_source, best_gene, best_score = candidates[0]
+    second_score = candidates[1][2]
+    return best_source, best_gene, best_score, second_score
+
 def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     
@@ -105,7 +120,8 @@ def main():
             "human_hit", "human_score",
             "zfish_hit", "zfish_score",
             "shark_hit", "shark_score",
-            "octopus_hit", "octopus_score"
+            "octopus_hit", "octopus_score",
+            "best_vertebrate_score", "second_vertebrate_score", "best_minus_second"
         ])
         
         for i, b_name in enumerate(b_names):
@@ -113,6 +129,10 @@ def main():
             z_gene, z_score = z_hits[i], float(z_scores[i])
             s_gene, s_score = s_hits[i], float(s_scores[i])
             o_gene, o_score = o_hits[i], float(o_scores[i])
+            best_source, best_gene, best_score, second_score = choose_best_vertebrate(
+                h_gene, h_score, z_gene, z_score, s_gene, s_score
+            )
+            best_minus_second = best_score - second_score
             
             final_name = "Uncharacterized"
             source = "None"
@@ -122,22 +142,16 @@ def main():
             # Bilaterian Floor = 0.9751 (Octopus)
             # Vertebrate Floor = 0.9627 (Lamprey)
             
-            # 1. High Confidence Human
-            if h_score >= 0.9627:
-                final_name = h_gene
-                source = "Human"
-                confidence = "High"
-            # 2. Rescue (Vertebrate Only)
-            elif (z_score >= 0.9627) or (s_score >= 0.9627):
-                if z_score > s_score:
-                    final_name = z_gene
-                    source = "Zebrafish"
+            # 1. Best vertebrate match by score, not source order
+            if best_score >= THRESH_VERT:
+                final_name = best_gene
+                source = best_source
+                if best_minus_second >= AMBIG_MARGIN:
+                    confidence = "High"
                 else:
-                    final_name = s_gene
-                    source = "Shark"
-                confidence = "High"
+                    confidence = "Medium"
             # 3. Putative
-            elif h_score >= 0.85:
+            elif h_score >= THRESH_MED:
                  final_name = h_gene
                  source = "Human"
                  confidence = "Medium"
@@ -147,7 +161,10 @@ def main():
                 h_gene, h_score,
                 z_gene, z_score,
                 s_gene, s_score,
-                o_gene, o_score
+                o_gene, o_score,
+                best_score,
+                second_score,
+                best_minus_second
             ])
             
     print("Done.")

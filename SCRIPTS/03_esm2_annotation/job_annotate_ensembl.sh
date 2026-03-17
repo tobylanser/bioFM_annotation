@@ -14,10 +14,16 @@
 
 echo "Started: $(date)"
 
+if [[ -n "${SLURM_SUBMIT_DIR:-}" ]]; then
+    PROJECT_ROOT="${PROJECT_ROOT:-${SLURM_SUBMIT_DIR}}"
+else
+    PROJECT_ROOT="${PROJECT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+fi
+
 source ~/.bashrc
 conda activate esm2_env
 
-python3 /dartfs-hpc/rc/home/t/f007z2t/lamprey_annotation/SCRIPTS/03_esm2_annotation/step106_annotate_ensembl_orthology.py
+python3 "${PROJECT_ROOT}/SCRIPTS/03_esm2_annotation/step106_annotate_ensembl_orthology.py"
 
 EXIT_CODE=$?
 echo "Finished: $(date)"

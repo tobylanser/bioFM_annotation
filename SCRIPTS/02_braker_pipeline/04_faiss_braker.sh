@@ -9,10 +9,15 @@
 #SBATCH --mem=32G
 #SBATCH --time=2:00:00
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "${SCRIPT_DIR}/../configs/lamprey_paths.sh"
+if [[ -n "${SLURM_SUBMIT_DIR:-}" ]]; then
+    PROJECT_ROOT="${PROJECT_ROOT:-${SLURM_SUBMIT_DIR}}"
+else
+    PROJECT_ROOT="${PROJECT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+fi
+source "${PROJECT_ROOT}/SCRIPTS/configs/lamprey_paths.sh"
 
 source ~/.bashrc
-conda activate annotation_env
+SEMANTIC_ENV="${SEMANTIC_ENV:-esm2_env}"
+conda activate "${SEMANTIC_ENV}"
 
 python "${PROJECT_HOME}/SCRIPTS/02_braker_pipeline/04_annotate_braker_orthology.py"

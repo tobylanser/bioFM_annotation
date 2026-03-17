@@ -32,6 +32,7 @@ OUTPUT_CSV = f"{OUTPUT_DIR}/evo2_consensus_annotation.csv"
 THRESH_VERT = 0.9627
 THRESH_MED = 0.85
 THRESH_LAMP = 0.98
+AMBIG_MARGIN = 0.005
 
 
 def load_embeddings(path):
@@ -60,6 +61,18 @@ def faiss_search(query_mat, target_mat, target_names):
     hits = [target_names[i] for i in I.flatten()]
     scores = D.flatten()
     return hits, scores
+
+
+def choose_best_vertebrate(h_gene, h_score, z_gene, z_score, s_gene, s_score):
+    candidates = [
+        ("Human", h_gene, h_score),
+        ("Zebrafish", z_gene, z_score),
+        ("Shark", s_gene, s_score),
+    ]
+    candidates.sort(key=lambda item: item[2], reverse=True)
+    best_source, best_gene, best_score = candidates[0]
+    second_score = candidates[1][2]
+    return best_source, best_gene, best_score, second_score
 
 
 def main():
@@ -108,6 +121,7 @@ def main():
         writer.writerow([
             # NOTE: braker_id retained for backward compatibility (historical column name)
             "braker_id", "evo2_id", "final_name", "source", "confidence",
+            "best_vertebrate_score", "second_vertebrate_score", "best_minus_second",
             "lamprey_hit", "lamprey_score",
             "human_hit", "human_score",
             "zfish_hit", "zfish_score",
@@ -120,6 +134,10 @@ def main():
             z_gene, z_score = z_hits[i], float(z_scores[i])
             s_gene, s_score = s_hits[i], float(s_scores[i])
             o_gene, o_score = o_hits[i], float(o_scores[i])
+            best_source, best_gene, best_score, second_score = choose_best_vertebrate(
+                h_gene, h_score, z_gene, z_score, s_gene, s_score
+            )
+            best_minus_second = best_score - second_score
             
             # Ensembl Lamprey hit (Self-species reference)
             l_gene, l_score = lamp_hits_dict.get(eid, ("Unknown", 0.0))
@@ -128,20 +146,14 @@ def main():
             source = "None"
             confidence = "Low"
             
-            # Priority 1: High-confidence Human hit
-            if h_score >= THRESH_VERT:
-                final_name = h_gene
-                source = "Human"
-                confidence = "High"
-            # Priority 2: High-confidence Zebrafish/Shark hit
-            elif z_score >= THRESH_VERT or s_score >= THRESH_VERT:
-                if z_score > s_score:
-                    final_name = z_gene
-                    source = "Zebrafish"
+            # Priority 1: Best vertebrate hit by score, not source order
+            if best_score >= THRESH_VERT:
+                final_name = best_gene
+                source = best_source
+                if best_minus_second >= AMBIG_MARGIN:
+                    confidence = "High"
                 else:
-                    final_name = s_gene
-                    source = "Shark"
-                confidence = "High"
+                    confidence = "Medium"
             # Priority 3: Fallback to Lamprey reference if very strong
             elif l_score >= THRESH_LAMP:
                 final_name = l_gene
@@ -162,6 +174,9 @@ def main():
             
             writer.writerow([
                 eid, eid, final_name, source, confidence,
+                f"{best_score:.4f}",
+                f"{second_score:.4f}",
+                f"{best_minus_second:.4f}",
                 l_gene, f"{l_score:.4f}",
                 h_gene, f"{h_score:.4f}",
                 z_gene, f"{z_score:.4f}",
