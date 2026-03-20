@@ -18,11 +18,13 @@ from paths import PROJECT_HOME, PROJECT_SCRATCH
 
 SCRATCH_DIR = str(PROJECT_SCRATCH)
 OUTPUT_DIR = f"{SCRATCH_DIR}/final_annotation"
-CONSENSUS_CSV = f"{OUTPUT_DIR}/evo2_consensus_annotation.csv"
+RESULTS_TABLES_DIR = os.path.join(str(PROJECT_HOME), "RESULTS", "tables")
+RESULTS_DATA_DIR = os.path.join(str(PROJECT_HOME), "RESULTS", "data", "multi_species")
+CONSENSUS_CSV = os.environ.get("CONSENSUS_CSV", f"{OUTPUT_DIR}/evo2_consensus_annotation_cfgfix_20260316.csv")
 
-# Thresholds from manuscript
-THRESH_VERT = 0.9627
-THRESH_BILAT = 0.9751
+# Thresholds from refreshed empirical nulls
+THRESH_VERT = float(os.environ.get("THRESH_VERT", "0.9586894512176514"))
+THRESH_BILAT = float(os.environ.get("THRESH_BILAT", "0.974533200263977"))
 
 
 def regenerate_immune_gene_table():
@@ -79,9 +81,13 @@ def regenerate_immune_gene_table():
             })
 
     out_df = pd.DataFrame(rows)
-    out_path = f"{OUTPUT_DIR}/immune_gene_evolution.csv"
-    out_df.to_csv(out_path, index=False)
-    print(f"  Wrote {len(out_df)} immune genes to {out_path}")
+    os.makedirs(RESULTS_DATA_DIR, exist_ok=True)
+    scratch_out = f"{OUTPUT_DIR}/immune_gene_evolution.csv"
+    results_out = os.path.join(RESULTS_DATA_DIR, "immune_gene_evolution.csv")
+    out_df.to_csv(scratch_out, index=False)
+    out_df.to_csv(results_out, index=False)
+    print(f"  Wrote {len(out_df)} immune genes to {scratch_out}")
+    print(f"  Synced immune gene table to {results_out}")
     return out_df
 
 
@@ -151,6 +157,7 @@ results$Pathway <- rownames(results)
 results <- results[, c("Pathway", "NGenes", "Direction", "PValue", "FDR")]
 results$Database <- "Reactome"
 
+dir.create("{RESULTS_TABLES_DIR}", recursive=TRUE, showWarnings=FALSE)
 write.csv(results, "{os.path.join(str(PROJECT_HOME), 'RESULTS', 'tables', 'pathway_conservation_results.csv')}", row.names=FALSE)
 cat(sprintf("Wrote %d pathways to pathway_conservation_results.csv\\n", nrow(results)))
 """

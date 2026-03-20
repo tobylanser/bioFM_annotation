@@ -8,6 +8,7 @@ import seaborn as sns
 import pandas as pd
 import numpy as np
 import textwrap
+import os
 from pathlib import Path
 
 # ============================================================================
@@ -91,11 +92,12 @@ DATA_DIR = Path("/dartfs-hpc/scratch/f007z2t/lamprey_annotation/final_annotation
 OUT_DIR = BASE_DIR / "RESULTS" / "figures"
 
 ENSEMBL_CSV = DATA_DIR / "ensembl_consensus_annotation.csv"
-EVO2_CSV = BASE_DIR / "evo2_consensus_annotation.csv"
-PATHWAY_CSV = BASE_DIR / "RESULTS" / "tables" / "pathway_conservation_results.csv"
+EVO2_CSV = Path(os.environ.get("EVO2_CSV", str(DATA_DIR / "evo2_consensus_annotation_cfgfix_20260316.csv")))
+PATHWAY_CSV = Path(os.environ.get("PATHWAY_CSV", str(BASE_DIR / "RESULTS" / "tables" / "pathway_conservation_results.csv")))
+FULL_RESCUE_CSV = BASE_DIR / "RESULTS" / "tables" / "full_rescue_space_classification.csv"
 
-THRESH_VERT = 0.9627
-THRESH_BILAT = 0.9751
+THRESH_VERT = float(os.environ.get("THRESH_VERT", "0.9586894512176514"))
+THRESH_BILAT = float(os.environ.get("THRESH_BILAT", "0.974533200263977"))
 
 
 def load_combined_reference(deduplicate=True):
@@ -151,6 +153,12 @@ def clean_pathway_label(name, width=None):
     return label
 
 
+IMMUNE_PATHWAY_PATTERN = (
+    r'Immune|Interferon|Toll|B cell|TCR|Dectin|Interleukin|Cytokine|Complement|Fc|'
+    r'Antigen|CD28|Neutrophil|MHC|Leukocyte|Lymphocyte|Macrophage|Immunoglob'
+)
+
+
 def distribute_label_positions(values, min_sep=0.006, lower=0.84, upper=1.0):
     """Greedy 1D label repulsion for small numbers of y positions."""
     adjusted = list(values)
@@ -178,9 +186,14 @@ def beautify_fig1b():
 
     fig, ax = plt.subplots(figsize=(8, 6))
 
-    # Core counts for condensed manuscript
-    ensembl = 10415
-    evo2_novel = 20871
+    # Core counts for the frozen manuscript structural catalog.
+    if FULL_RESCUE_CSV.exists():
+        counts = pd.read_csv(FULL_RESCUE_CSV)['annotation_source'].value_counts()
+        ensembl = int(counts.get('Ensembl', 0))
+        evo2_novel = int(counts.get('Evo2', 0))
+    else:
+        ensembl = 10415
+        evo2_novel = 20871
     combined = ensembl + evo2_novel
 
     x = ['Ensembl\nBaseline', 'Combined\nReference']
@@ -203,7 +216,7 @@ def beautify_fig1b():
 
     ax.set_ylabel('Protein-Coding Gene Models', fontsize=13, fontweight='bold')
     ax.set_title('Structural Catalog Composition', fontsize=15, fontweight='bold', pad=15)
-    ax.set_ylim(0, 36000)
+    ax.set_ylim(0, max(36000, int(combined * 1.15)))
     ax.grid(axis='y', alpha=0.3)
     ax.set_axisbelow(True)
     ax.legend(loc='upper left', frameon=True)
@@ -255,16 +268,13 @@ def beautify_fig1c():
         alpha=0.82,
     )
 
-    # The manuscript-level headline is the multi-species high-confidence
-    # assignment rate after consensus orthology calling, not the fraction above
-    # the Human-only threshold on this axis.
-    high_conf_n = 40576
-    high_conf_frac = 0.906
+    above_floor_n = int((evo_scores >= THRESH_VERT).sum())
+    above_floor_frac = above_floor_n / len(evo_scores) if len(evo_scores) else 0.0
     ymax = ax.get_ylim()[1]
     ax.text(
         0.965,
         ymax * 0.80,
-        f'{high_conf_frac*100:.1f}% >= vertebrate floor\n({high_conf_n:,} / {len(evo_scores):,})',
+        f'{above_floor_frac*100:.1f}% >= vertebrate floor\n({above_floor_n:,} / {len(evo_scores):,})',
         fontsize=9.6,
         ha='left',
         va='top',
@@ -419,19 +429,19 @@ def beautify_fig2b():
     # developmental regulators, and vertebrate-biased immune genes.
     label_groups = [
         {
-            'regex': r'^(RPL37A|TLR3|SOX10)$',
+            'regex': r'^(RPL37A|TLR3|SOX10|ZIC3|ZIC4)$',
             'subset': label_source_df[label_source_df['origin'] == 'Bilaterian Core'],
+            'n': 5,
+        },
+        {
+            'regex': r'^(WNT9A|POU5F2|FOSL1)$',
+            'subset': label_source_df[label_source_df['origin'] == 'Vertebrate Innovation'],
             'n': 3,
         },
         {
-            'regex': r'^(WNT9A|WNT6|ZIC2)$',
+            'regex': r'^(NFATC4|IRAK2|STAT4|IL36RN)$',
             'subset': label_source_df[label_source_df['origin'] == 'Vertebrate Innovation'],
-            'n': 2,
-        },
-        {
-            'regex': r'^(CD22|IRAK2|JAK3|IL36B)$',
-            'subset': label_source_df[label_source_df['origin'] == 'Vertebrate Innovation'],
-            'n': 3,
+            'n': 4,
         },
     ]
     label_rows = []
@@ -545,21 +555,25 @@ def beautify_fig2b():
 # FIGURE 2C: Pathway Conservation
 # ============================================================================
 def beautify_fig2c():
-    """Pathway enrichment lollipop using cameraPR Reactome results"""
+    """Main-text immune-focused pathway enrichment lollipop."""
     print("Generating beautified Figure 2C...")
 
-    pathway_file = BASE_DIR / "RESULTS" / "tables" / "pathway_conservation_results.csv"
-    if not pathway_file.exists():
-        print(f"  SKIPPED - {pathway_file} not found")
+    if not PATHWAY_CSV.exists():
+        print(f"  SKIPPED - {PATHWAY_CSV} not found")
         return
 
-    df = pd.read_csv(pathway_file)
-
-    # Filter for Reactome only
+    df = pd.read_csv(PATHWAY_CSV)
     if 'Database' in df.columns:
         df = df[df['Database'] == 'Reactome']
+    if 'Pathway' not in df.columns:
+        print("  SKIPPED - pathway table missing Pathway column")
+        return
 
-    # Keep the panel compact enough to read at manuscript scale.
+    df = df[df['Pathway'].str.contains(IMMUNE_PATHWAY_PATTERN, case=False, na=False)].copy()
+    if df.empty:
+        print("  SKIPPED - no immune-related pathways matched")
+        return
+
     top_up = df[df['Direction'] == 'Up'].sort_values('FDR').head(10).copy()
     top_down = df[df['Direction'] == 'Down'].sort_values('FDR').head(10).copy()
     plot_data = pd.concat([top_down, top_up])
@@ -591,7 +605,82 @@ def beautify_fig2c():
     ax.set_yticklabels(plot_data['Pathway_Short'], fontsize=9)
     ax.set_xlabel("← Divergent (Down)   |   Conserved (Up) →\n-log10(FDR)",
                   fontsize=12, fontweight='bold')
-    ax.set_title("Reactome Pathway Conservation in Lamprey", fontsize=15, fontweight='bold', pad=15)
+    ax.set_title("Immune-Related Reactome Pathway Conservation in Lamprey", fontsize=15, fontweight='bold', pad=15)
+    ax.axvline(0, color='#333333', linestyle='-', linewidth=1.2, alpha=0.6)
+    ax.grid(axis='x', alpha=0.3)
+    ax.text(0.02, 1.01, "Top 10 immune pathways per direction", transform=ax.transAxes,
+            fontsize=9, color='#555555')
+
+    from matplotlib.lines import Line2D
+    legend_elements = [
+        Line2D([0], [0], marker='o', color='w', markerfacecolor=DARK_PASTELS['muted_coral'],
+               markersize=10, label='Conserved (Up)', markeredgecolor='#333333'),
+        Line2D([0], [0], marker='o', color='w', markerfacecolor=DARK_PASTELS['muted_teal'],
+               markersize=10, label='Divergent (Down)', markeredgecolor='#333333'),
+    ]
+    ax.legend(handles=legend_elements, loc='upper left', bbox_to_anchor=(1.02, 1), frameon=True)
+
+    plt.tight_layout()
+    plt.savefig(OUT_DIR / "fig2_panel_c_pathways.png", dpi=300, bbox_inches='tight')
+    print(f"Saved: {OUT_DIR / 'fig2_panel_c_pathways.png'}")
+    plt.close()
+
+
+def beautify_suppfig_overall_pathways():
+    """Broad pathway landscape moved to the supplement."""
+    print("Generating supplementary overall pathway lollipop...")
+
+    if not PATHWAY_CSV.exists():
+        print(f"  SKIPPED - {PATHWAY_CSV} not found")
+        return
+
+    df = pd.read_csv(PATHWAY_CSV)
+    if 'Database' in df.columns:
+        df = df[df['Database'] == 'Reactome']
+    if 'Pathway' not in df.columns:
+        print("  SKIPPED - pathway table missing Pathway column")
+        return
+
+    top_up = df[df['Direction'] == 'Up'].sort_values('FDR').head(10).copy()
+    top_down = df[df['Direction'] == 'Down'].sort_values('FDR').head(10).copy()
+    plot_data = pd.concat([top_down, top_up], ignore_index=True)
+    plot_data['LogFDR'] = -np.log10(plot_data['FDR'].clip(lower=1e-50))
+    plot_data['SignedLogFDR'] = plot_data['LogFDR'] * np.where(plot_data['Direction'] == 'Up', 1, -1)
+    plot_data = plot_data.sort_values('SignedLogFDR')
+    plot_data['Pathway_Short'] = plot_data['Pathway'].apply(lambda x: clean_pathway_label(x, width=34))
+
+    fig, ax = plt.subplots(figsize=(9.2, 8.2))
+    y_pos = np.arange(len(plot_data))
+
+    ax.hlines(
+        y=y_pos,
+        xmin=0,
+        xmax=plot_data['SignedLogFDR'],
+        color=DARK_PASTELS['warm_grey'],
+        alpha=0.4,
+        linewidth=1.5,
+    )
+
+    colors = [
+        DARK_PASTELS['muted_coral'] if d == 'Up' else DARK_PASTELS['muted_teal']
+        for d in plot_data['Direction']
+    ]
+    sizes = plot_data['NGenes'].clip(upper=200) * 2.5
+    ax.scatter(
+        plot_data['SignedLogFDR'],
+        y_pos,
+        c=colors,
+        s=sizes,
+        zorder=5,
+        alpha=0.85,
+        edgecolors='#333333',
+        linewidth=0.5,
+    )
+
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels(plot_data['Pathway_Short'], fontsize=9)
+    ax.set_xlabel("← Divergent (Down)   |   Conserved (Up) →\n-log10(FDR)", fontsize=12, fontweight='bold')
+    ax.set_title('Reactome Pathway Conservation in Lamprey', fontsize=15, fontweight='bold', pad=15)
     ax.axvline(0, color='#333333', linestyle='-', linewidth=1.2, alpha=0.6)
     ax.grid(axis='x', alpha=0.3)
     ax.text(0.02, 1.01, "Top 10 pathways per direction", transform=ax.transAxes,
@@ -607,8 +696,8 @@ def beautify_fig2c():
     ax.legend(handles=legend_elements, loc='upper left', bbox_to_anchor=(1.02, 1), frameon=True)
 
     plt.tight_layout()
-    plt.savefig(OUT_DIR / "fig2_panel_c_pathways.png", dpi=300, bbox_inches='tight')
-    print(f"Saved: {OUT_DIR / 'fig2_panel_c_pathways.png'}")
+    plt.savefig(OUT_DIR / "suppfig_overall_pathway_lollipop.png", dpi=300, bbox_inches='tight')
+    print(f"Saved: {OUT_DIR / 'suppfig_overall_pathway_lollipop.png'}")
     plt.close()
 
 # ============================================================================
@@ -901,6 +990,54 @@ def beautify_fig3b():
     print(f"Saved: {OUT_DIR / 'fig3_panel_b_immune_branch_shift.png'}")
     plt.close()
 
+
+def beautify_fig3b_lamprey_genes():
+    """Supplementary lamprey immune-gene branch shifts using deduplicated ortholog groups."""
+    print("Generating supplementary lamprey immune-gene branch shifts...")
+
+    combined = load_combined_reference()
+    plot_df = combined.dropna(subset=['vertebrate_mean', 'octopus_score', 'final_name']).copy()
+    plot_df['delta_vs_octopus'] = plot_df['vertebrate_mean'] - plot_df['octopus_score']
+
+    immune_gene_mask = plot_df['final_name'].astype(str).str.upper().str.match(
+        r'^(IRAK2|STAT4|NFATC4|IL36RN|TLR3|JAK3|CFI|NCOA4|OPTN|IL12B|RELB|NFKB1|NFKB2)$',
+        na=False,
+    )
+    gene_df = plot_df[immune_gene_mask].copy()
+    gene_df = gene_df.sort_values('delta_vs_octopus', ascending=False).head(10)
+    gene_df = gene_df.sort_values('delta_vs_octopus', ascending=True)
+
+    if gene_df.empty:
+        print("  SKIPPED - no qualifying immune-linked ortholog groups found")
+        return
+
+    fig, ax = plt.subplots(figsize=(7.8, 4.8))
+    y = np.arange(len(gene_df))
+
+    ax.hlines(y, gene_df['octopus_score'], gene_df['vertebrate_mean'],
+              color='#A9A9A9', linewidth=2.0, alpha=0.8)
+    ax.scatter(gene_df['octopus_score'], y, s=78, color=DARK_PASTELS['steel_blue'],
+               edgecolors='white', linewidths=0.8, label='Octopus', zorder=3)
+    ax.scatter(gene_df['vertebrate_mean'], y, s=78, color=DARK_PASTELS['dusty_rose'],
+               edgecolors='white', linewidths=0.8, label='Mean vertebrate', zorder=4)
+
+    ax.set_yticks(y)
+    ax.set_yticklabels(gene_df['final_name'], fontsize=9.5)
+    ax.set_xlabel('Median ESM-2 similarity', fontsize=12, fontweight='bold')
+    ax.set_title('Lamprey Immune-Linked Gene Branch Shifts', fontsize=14, fontweight='bold', pad=12)
+    ax.grid(axis='x', alpha=0.25)
+    ax.set_xlim(gene_df['octopus_score'].min() - 0.01, gene_df['vertebrate_mean'].max() + 0.015)
+
+    for yi, delta in zip(y, gene_df['delta_vs_octopus']):
+        ax.text(ax.get_xlim()[1] - 0.0005, yi, f'Δ={delta:.3f}', ha='right', va='center',
+                fontsize=8.5, color='#444444')
+
+    ax.legend(loc='lower right', frameon=True)
+    plt.tight_layout()
+    plt.savefig(OUT_DIR / "suppfig_lamprey_immune_gene_branch_shift.png", dpi=300, bbox_inches='tight')
+    print(f"Saved: {OUT_DIR / 'suppfig_lamprey_immune_gene_branch_shift.png'}")
+    plt.close()
+
 # ============================================================================
 # MAIN EXECUTION
 # ============================================================================
@@ -917,9 +1054,11 @@ if __name__ == "__main__":
     beautify_fig2a()
     beautify_fig2b()
     beautify_fig2c()
+    beautify_suppfig_overall_pathways()
     beautify_fig2d()
     beautify_fig3a()
     beautify_fig3b()
+    beautify_fig3b_lamprey_genes()
 
     print("\n" + "=" * 70)
     print("BEAUTIFICATION COMPLETE!")

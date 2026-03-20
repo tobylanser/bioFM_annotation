@@ -25,6 +25,7 @@ CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
 sys.path.insert(0, str(CONFIG_DIR))
 
 from paths import PROJECT_SCRATCH
+from display_names import choose_display_name
 
 # ── CONFIG ──
 SCRATCH_DIR = PROJECT_SCRATCH
@@ -43,7 +44,7 @@ OUTPUT_DIR = SCRATCH_DIR / "final_annotation"
 OUTPUT_CSV = OUTPUT_DIR / "ensembl_consensus_annotation.csv"
 
 DIM = 1280
-THRESH_VERT = 0.9627
+THRESH_VERT = float(os.environ.get("THRESH_VERT", "0.9586894512176514"))
 THRESH_MED = 0.85
 AMBIG_MARGIN = 0.005
 
@@ -120,7 +121,7 @@ def main():
     with open(OUTPUT_CSV, 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow([
-            "ensembl_id", "final_name", "source", "confidence",
+            "ensembl_id", "final_name", "source", "best_source_hit", "display_name_source", "confidence",
             "human_hit", "human_score",
             "zfish_hit", "zfish_score",
             "shark_hit", "shark_score",
@@ -140,21 +141,25 @@ def main():
             
             final_name = "Uncharacterized"
             source = "None"
+            best_source_hit = ""
+            display_name_source = "Fallback"
             confidence = "Low"
             
-            # Same cutoffs as BRAKER pipeline (from manuscript):
-            # Vertebrate Floor = 0.9627 (99th %ile of null)
+            # Same cutoffs as BRAKER pipeline (from refreshed empirical null):
+            # Vertebrate Floor = 0.9587 (99th percentile of lamprey null)
             
             if best_score >= THRESH_VERT:
-                final_name = best_gene
+                final_name, display_name_source = choose_display_name(h_gene, best_gene)
                 source = best_source
+                best_source_hit = best_gene
                 if best_minus_second >= AMBIG_MARGIN:
                     confidence = "High"
                 else:
                     confidence = "Medium"
             elif h_score >= THRESH_MED:
-                final_name = h_gene
+                final_name, display_name_source = choose_display_name(h_gene, h_gene)
                 source = "Human"
+                best_source_hit = h_gene
                 confidence = "Medium"
             
             if confidence == "High":
@@ -165,7 +170,7 @@ def main():
                 n_unchar += 1
             
             writer.writerow([
-                eid, final_name, source, confidence,
+                eid, final_name, source, best_source_hit, display_name_source, confidence,
                 h_gene, f"{h_score:.4f}",
                 z_gene, f"{z_score:.4f}",
                 s_gene, f"{s_score:.4f}",

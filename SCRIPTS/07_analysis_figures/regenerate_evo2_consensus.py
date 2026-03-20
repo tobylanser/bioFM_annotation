@@ -10,26 +10,34 @@ import numpy as np
 import faiss
 import os
 import csv
+import sys
+
+from pathlib import Path
+
+CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
+sys.path.insert(0, str(CONFIG_DIR))
+
+from display_names import choose_display_name
 
 # ── CONFIG ──
 SCRATCH_DIR = "/dartfs-hpc/scratch/f007z2t/lamprey_annotation"
 
 # Reference proteome embeddings
-HUMAN_EMB = f"{SCRATCH_DIR}/esm2_results/human_proteome_embeddings.pt"
-ZFISH_EMB = f"{SCRATCH_DIR}/esm2_results/new_species/zebrafish_UP000000437_embeddings.pt"
-SHARK_EMB = f"{SCRATCH_DIR}/esm2_results/new_species/elephant_shark_UP000314986_embeddings.pt"
-OCT_EMB   = f"{SCRATCH_DIR}/esm2_results/new_species/octopus_sinensis_UP000515154_embeddings.pt"
+HUMAN_EMB = os.environ.get("HUMAN_EMB", f"{SCRATCH_DIR}/esm2_results/human_proteome_embeddings.pt")
+ZFISH_EMB = os.environ.get("ZFISH_EMB", f"{SCRATCH_DIR}/esm2_results/new_species/zebrafish_UP000000437_embeddings.pt")
+SHARK_EMB = os.environ.get("SHARK_EMB", f"{SCRATCH_DIR}/esm2_results/new_species/elephant_shark_UP000314986_embeddings.pt")
+OCT_EMB   = os.environ.get("OCT_EMB", f"{SCRATCH_DIR}/esm2_results/new_species/octopus_sinensis_UP000515154_embeddings.pt")
 
-# Fresh Evo2 embeddings (Feb 26, post dual-strand)
-EVO2_EMB  = f"{SCRATCH_DIR}/esm2_results/evo2_embeddings_v3_consolidated.pt"
+# Refreshed Evo2 embeddings from the corrected cfgfix rerun
+EVO2_EMB  = os.environ.get("EVO2_EMB", f"{SCRATCH_DIR}/esm2_results/evo2_embeddings_cfgfix_20260316.pt")
 # New cosine similarity annotations
-EVO2_LAMP_COSINE = f"{SCRATCH_DIR}/functional_annotation/evo2_all_annotations_cosine.tsv"
+EVO2_LAMP_COSINE = os.environ.get("EVO2_LAMP_COSINE", f"{SCRATCH_DIR}/functional_annotation/evo2_refresh_cfgfix_20260316/evo2_all_annotations_cosine.tsv")
 
 # Output
 OUTPUT_DIR = f"{SCRATCH_DIR}/final_annotation"
-OUTPUT_CSV = f"{OUTPUT_DIR}/evo2_consensus_annotation.csv"
+OUTPUT_CSV = os.environ.get("OUTPUT_CSV", f"{OUTPUT_DIR}/evo2_consensus_annotation_cfgfix_20260316.csv")
 
-THRESH_VERT = 0.9627
+THRESH_VERT = float(os.environ.get("THRESH_VERT", "0.9586894512176514"))
 THRESH_MED = 0.85
 THRESH_LAMP = 0.98
 AMBIG_MARGIN = 0.005
@@ -120,7 +128,7 @@ def main():
         writer = csv.writer(f)
         writer.writerow([
             # NOTE: braker_id retained for backward compatibility (historical column name)
-            "braker_id", "evo2_id", "final_name", "source", "confidence",
+            "braker_id", "evo2_id", "final_name", "source", "best_source_hit", "display_name_source", "confidence",
             "best_vertebrate_score", "second_vertebrate_score", "best_minus_second",
             "lamprey_hit", "lamprey_score",
             "human_hit", "human_score",
@@ -144,25 +152,30 @@ def main():
             
             final_name = "Unknown"
             source = "None"
+            best_source_hit = ""
+            display_name_source = "Fallback"
             confidence = "Low"
             
             # Priority 1: Best vertebrate hit by score, not source order
             if best_score >= THRESH_VERT:
-                final_name = best_gene
+                final_name, display_name_source = choose_display_name(h_gene, best_gene, l_gene)
                 source = best_source
+                best_source_hit = best_gene
                 if best_minus_second >= AMBIG_MARGIN:
                     confidence = "High"
                 else:
                     confidence = "Medium"
             # Priority 3: Fallback to Lamprey reference if very strong
             elif l_score >= THRESH_LAMP:
-                final_name = l_gene
+                final_name, display_name_source = choose_display_name(h_gene, l_gene, l_gene)
                 source = "Lamprey_Ensembl"
+                best_source_hit = l_gene
                 confidence = "High"
             # Priority 4: Medium-confidence Human hit
             elif h_score >= THRESH_MED:
-                final_name = h_gene
+                final_name, display_name_source = choose_display_name(h_gene, h_gene, l_gene)
                 source = "Human"
+                best_source_hit = h_gene
                 confidence = "Medium"
             
             if confidence == "High":
@@ -173,7 +186,7 @@ def main():
                 n_unchar += 1
             
             writer.writerow([
-                eid, eid, final_name, source, confidence,
+                eid, eid, final_name, source, best_source_hit, display_name_source, confidence,
                 f"{best_score:.4f}",
                 f"{second_score:.4f}",
                 f"{best_minus_second:.4f}",

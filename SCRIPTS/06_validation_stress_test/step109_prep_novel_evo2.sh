@@ -8,6 +8,24 @@
 #SBATCH --mem=32G
 #SBATCH --time=2:00:00
 
+set -euo pipefail
+
+if [[ -n "${PROJECT_HOME:-}" && -f "${PROJECT_HOME}/SCRIPTS/configs/lamprey_paths.sh" ]]; then
+  source "${PROJECT_HOME}/SCRIPTS/configs/lamprey_paths.sh"
+elif [[ -n "${SLURM_SUBMIT_DIR:-}" && -f "${SLURM_SUBMIT_DIR}/SCRIPTS/configs/lamprey_paths.sh" ]]; then
+  source "${SLURM_SUBMIT_DIR}/SCRIPTS/configs/lamprey_paths.sh"
+else
+  source /dartfs-hpc/rc/home/t/f007z2t/lamprey_annotation/SCRIPTS/configs/lamprey_paths.sh
+fi
+
+GTF_FILE="${GTF_FILE:-$PROJECT_SCRATCH/functional_annotation/evo2_novel_only.gtf}"
+GENOME_FASTA="${GENOME_FASTA:-$PROJECT_SCRATCH/genome.clean.fasta}"
+OUTPUT_DIR="${OUTPUT_DIR:-$PROJECT_SCRATCH/functional_annotation}"
+
+export GTF_FILE
+export GENOME_FASTA
+export OUTPUT_DIR
+
 # Load modules
 module load bedtools/2.31.1
 module load samtools/1.17
@@ -22,15 +40,13 @@ conda activate esm2_env
 python -c "import Bio" 2>/dev/null || pip install biopython
 
 # Run extraction
-# Since gffread isn't in modules, let's try to find it or use a fallback
-# Actually, I'll search for gffread one more time in common paths
-GFFREAD_PATH=$(which gffread 2>/dev/null)
+# `which gffread` returns nonzero on many nodes; do not let that trip `set -e`
+GFFREAD_PATH="$(command -v gffread || true)"
 if [ -z "$GFFREAD_PATH" ]; then
-    # Search in user bin or project utils
     GFFREAD_PATH="/dartfs-hpc/rc/home/t/f007z2t/bin/gffread"
 fi
 
 # Export path for the python script to pick it up
 export GFFREAD_PATH
 
-python /dartfs-hpc/rc/home/t/f007z2t/lamprey_annotation/SCRIPTS/06_validation_stress_test/extract_evo2_proteins.py
+python "${PROJECT_HOME}/SCRIPTS/06_validation_stress_test/extract_evo2_proteins.py"

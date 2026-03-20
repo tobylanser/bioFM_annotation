@@ -5,12 +5,14 @@ Doublet/ambient analysis supports these as genuine mixed-function immune states.
 import scanpy as sc
 import pandas as pd
 import numpy as np
+import os
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.cm import ScalarMappable
 from matplotlib.colors import Normalize
 from pathlib import Path
+import shutil
 import sys
 
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
@@ -21,24 +23,31 @@ from paths import PROJECT_HOME
 BASE_DIR = PROJECT_HOME
 RESULTS_DIR = BASE_DIR / "RESULTS"
 SCRNA_FIG_DIR = RESULTS_DIR / "figures" / "scrna_benchmarking"
-ROUND4_DIR = RESULTS_DIR / "data" / "round4_global_subsets"
+ROUND4_H5AD = Path(
+    os.environ.get(
+        "ROUND4_H5AD",
+        "/dartfs-hpc/scratch/f007z2t/lamprey_annotation/final_annotation/round4_ensembl_plus_evo2_vs_ensembl/ensembl_plus_evo2_immune.h5ad",
+    )
+)
 
 print("Loading AnnData...")
-adata = sc.read_h5ad(ROUND4_DIR / "union_immune.h5ad")
+adata = sc.read_h5ad(ROUND4_H5AD)
 
 # === FINAL CELL TYPE ASSIGNMENTS ===
 cell_type_map = {
-    '0': 'T-like (VLRA⁺)',
-    '1': 'B-like (VLRB⁺)',
-    '2': 'Iron-associated T-like\n(VLRA⁺/MIF⁺)',
-    '3': 'Iron-associated B-like\n(VLRB⁺/MIF⁺)',
+    '0': 'T-like (VLRA-associated)',
+    '1': 'B-like (VLRB-associated)',
+    '2': 'Oxidative iron-handling',
+    '3': 'Iron-associated lymphoid',
+    '4': 'Iron-associated B-like\n(VLRB⁺/MIF⁺)',
 }
 # Short labels for dot plot y-axis
 short_map = {
-    '0': 'T-like (VLRA⁺)',
-    '1': 'B-like (VLRB⁺)',
-    '2': 'Iron-associated T-like',
-    '3': 'Iron-associated B-like',
+    '0': 'T-like',
+    '1': 'B-like',
+    '2': 'Oxidative iron-handling',
+    '3': 'Iron-associated lymphoid',
+    '4': 'Iron-associated B-like',
 }
 
 adata.obs['cell_type'] = adata.obs['leiden'].map(cell_type_map)
@@ -118,7 +127,7 @@ clusters = adata.obs['leiden'].values
 # ===== FIGURE A: Side-by-side UMAP =====
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 7))
 
-cluster_colors = {'0': '#5B6C8F', '1': '#A06A7B', '2': '#5E8B87', '3': '#8C6B58'}
+cluster_colors = {'0': '#5B6C8F', '1': '#A06A7B', '2': '#6FA8A8', '3': '#5E8B87', '4': '#8C6B58'}
 for cl in sorted(np.unique(clusters), key=int):
     mask = clusters == cl
     n = mask.sum()
@@ -130,9 +139,10 @@ ax1.set_xticks([]); ax1.set_yticks([])
 ax1.set_xlabel('UMAP1'); ax1.set_ylabel('UMAP2')
 
 ct_colors = {
-    'T-like (VLRA⁺)': '#5B6C8F',
-    'B-like (VLRB⁺)': '#A06A7B',
-    'Iron-associated T-like\n(VLRA⁺/MIF⁺)': '#5E8B87',
+    'T-like (VLRA-associated)': '#5B6C8F',
+    'B-like (VLRB-associated)': '#A06A7B',
+    'Oxidative iron-handling': '#6FA8A8',
+    'Iron-associated lymphoid': '#5E8B87',
     'Iron-associated B-like\n(VLRB⁺/MIF⁺)': '#8C6B58',
 }
 for ct, color in ct_colors.items():
@@ -182,7 +192,8 @@ for spine in ax.spines.values():
     spine.set_visible(False)
 plt.tight_layout()
 plt.savefig(RESULTS_DIR / "figures" / "fig4_panel_a_umap.png", dpi=300, bbox_inches='tight')
-print("Saved fig4_panel_a_umap.png")
+plt.savefig(RESULTS_DIR / "figures" / "fig5_panel_a_umap.png", dpi=300, bbox_inches='tight')
+print("Saved fig4_panel_a_umap.png and fig5_panel_a_umap.png")
 plt.close()
 
 # ===== FIGURE B: Annotation Marker Dot Plot =====
@@ -257,6 +268,10 @@ if iron_markers:
         RESULTS_DIR / "figures" / "fig4_panel_d_iron_recycling_markers.png",
         "Mean\nexpression",
         "Cells\nexpressing"
+    )
+    shutil.copy2(
+        RESULTS_DIR / "figures" / "fig4_panel_d_iron_recycling_markers.png",
+        RESULTS_DIR / "figures" / "fig5_panel_d_iron_recycling_markers.png",
     )
 
 # ===== FIGURE C: VLR/LRR-associated feature UMAPs =====

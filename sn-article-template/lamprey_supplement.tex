@@ -101,7 +101,7 @@ Index type & IndexFlatIP (exact search) \\
 Distance metric & Cosine similarity (L2-normalized IP) \\
 Vector dimension & 1,280 \\
 Reference proteomes & Human, Zebrafish, Elephant Shark, Octopus \\
-Query vectors (Lamprey) & 44,771 (Evo2 proteins) \\
+Query vectors (Lamprey) & 73,585 (Evo2 proteins) \\
 \hline
 \end{tabular}
 \caption{FAISS search configuration.}
@@ -110,14 +110,14 @@ Query vectors (Lamprey) & 44,771 (Evo2 proteins) \\
 \subsubsection*{S1.4 Reference proteomes and identifier namespaces}
 The structural search used four external reference proteomes: Human, Zebrafish, Elephant Shark, and Octopus. The exact resources used in the production workflow were Human UniProt reference proteome \texttt{UP000005640} (GRCh38.p14), Zebrafish reference proteome \texttt{UP000000437} together with the Ensembl GRCz11 genome/annotation backbone used for the stress test (release 113), Elephant Shark UniProt reference proteome \texttt{UP000314986} (assembly \texttt{Callorhinchus\_milii-6.1.3}), and Octopus (\textit{Octopus sinensis}) UniProt reference proteome \texttt{UP000515154} (assembly \texttt{O.sinensis\_v1.0}). The lamprey baseline annotation was anchored to Ensembl release 110 on assembly \texttt{Pmarinus\_7.0} (\texttt{GCA\_000466065.2}). In the comparative design, Elephant Shark (\textit{Callorhinchus milii}) served as the cartilaginous-fish gnathostome anchor. This choice was motivated by prior comparative-genomics work describing the elephant shark genome as unusually slowly evolving and therefore especially informative for reconstructing early jawed-vertebrate biology \citep{venkatesh2014elephantshark}.
 
-Lamprey features retained Ensembl stable identifiers throughout the workflow, including \texttt{ENSPMAG} gene IDs, \texttt{ENSPMAT} transcript IDs, and \texttt{ENSPMAP} protein IDs. Consensus orthology tables preserve the native namespace of the matched reference sequence. Thus, top-hit columns for Human, Zebrafish, Elephant Shark, and Octopus reflect the source accession systems of those reference proteomes, whereas \texttt{human\_hit} and \texttt{final\_name} are manuscript-level annotation fields derived from those source matches rather than standalone accession namespaces. When multiple distinct lamprey loci collapse onto the same broad orthology-family label, suffixes such as \texttt{-1} are used only as disambiguation labels for separate loci; in this workflow they do not denote transcript isoforms.
+Lamprey features retained Ensembl stable identifiers throughout the workflow, including \texttt{ENSPMAG} gene IDs, \texttt{ENSPMAT} transcript IDs, and \texttt{ENSPMAP} protein IDs. Consensus orthology tables preserve both the literal best-scoring match and a manuscript-facing display namespace. The top-hit columns for Human, Zebrafish, Elephant Shark, and Octopus therefore retain the native accession systems of those reference proteomes, \texttt{source} records which vertebrate reference actually supplied the best-scoring hit, \texttt{best\_source\_hit} records that literal winning sequence label, and \texttt{final\_name} provides a humanized display symbol whenever the locus already exceeds the vertebrate similarity floor. This separation keeps pathway analyses and scRNA dotplots in a stable human-readable namespace without discarding the underlying cross-species provenance. When multiple distinct lamprey loci collapse onto the same broad orthology-family label, suffixes such as \texttt{-1} are used only as disambiguation labels for separate loci; in this workflow they do not denote transcript isoforms.
 
 \subsection*{S2. Consensus Orthology Assignment}
 For each Evo2 protein embedding, we performed FAISS search against each reference proteome and recorded the top-1 hit and similarity score. We then assigned a consensus identity using a tiered threshold system:
 
 \begin{itemize}
-    \item \textbf{High-confidence human}: $S_{Human} \ge 0.9627$.
-    \item \textbf{High-confidence rescue}: if $S_{Human} < 0.9627$ but $S_{Zebrafish} \ge 0.9627$ or $S_{ElephantShark} \ge 0.9627$, assign the best of zebrafish or elephant shark.
+    \item \textbf{High-confidence human}: $S_{Human} \ge 0.9587$.
+    \item \textbf{High-confidence rescue}: if $S_{Human} < 0.9587$ but $S_{Zebrafish} \ge 0.9587$ or $S_{ElephantShark} \ge 0.9587$, assign the best of zebrafish or elephant shark.
     \item \textbf{Lamprey self-hit}: if above conditions fail and an Ensembl lamprey self-hit exists with $S_{Lamprey} \ge 0.98$, assign the Ensembl symbol.
     \item \textbf{Medium-confidence}: if $S_{Human} \ge 0.85$.
 \end{itemize}
@@ -126,7 +126,7 @@ These annotations are written to \texttt{evo2\_consensus\_annotation.csv} with t
 
 \subsection*{S3. Threshold Calibration}
 \subsubsection*{S3.1 Empirical null distributions}
-We estimated null similarity distributions using random non-homologous protein pairs (Human vs Octopus; Human vs Lamprey) to derive percentile-based thresholds. The vertebrate floor was set at the 99th percentile of the Lamprey null ($S=0.9627$), and the bilaterian floor at the 99th percentile of the Octopus null ($S=0.9751$).
+We estimated null similarity distributions using random non-homologous protein pairs (Human vs Octopus; Human vs Lamprey) to derive percentile-based thresholds. The vertebrate floor was set at the 99th percentile of the refreshed Lamprey null ($S=0.9587$), and the bilaterian floor at the 99th percentile of the refreshed Octopus null ($S=0.9745$).
 
 \subsubsection*{S3.2 Validation against known orthologs}
 Using OMA-confirmed Human–Zebrafish orthologs, 94.2\% exceeded the vertebrate threshold, with a 3.1\% false positive rate among confirmed non-orthologs.
@@ -150,7 +150,7 @@ Loci were classified into four mutually exclusive groups:
     \item \textbf{Low structure / unassigned}: all remaining loci.
 \end{itemize}
 
-Under this classification, the full rescue space consists of the union of Twilight-zone rescue and Alignment-dark rescue. On the 31,286-gene structural catalog, this yielded 20,659 rescued loci: 211 strict twilight-zone cases and 20,448 alignment-dark loci. The corresponding per-locus classifications were written to \texttt{RESULTS/tables/full\_rescue\_space\_classification.csv}, with summary counts in \texttt{RESULTS/tables/full\_rescue\_space\_summary.csv}.
+Under this classification, the full rescue space consists of the union of Twilight-zone rescue and Alignment-dark rescue. On the 31,286-gene structural catalog, this yielded 21,391 rescued loci: 207 strict twilight-zone cases and 21,184 alignment-dark loci. The corresponding per-locus classifications were written to \texttt{RESULTS/tables/full\_rescue\_space\_classification.csv}, with summary counts in \texttt{RESULTS/tables/full\_rescue\_space\_summary.csv}.
 
 For interpretability in the supplement, representative rescued loci were split into two tables rather than pooled into a single list: Supplementary Table~S2A contains the top twilight-zone genes with measurable sequence identity below 30\%, and Supplementary Table~S2B contains the top alignment-dark genes with no measurable human hit under the same search settings.
 
@@ -169,7 +169,7 @@ braker.pl \
 The protein database included Human (UniProt), Zebrafish (UniProt), Elephant Shark (UniProt/Ensembl-derived proteome), and OrthoDB v11 vertebrate proteins.
 
 \subsection*{S5. scRNA-seq Reference Construction}
-We constructed a UTR-aware scRNA-seq reference by anchoring to Ensembl gene models (UTR annotated) and appending only non-overlapping Evo2 models with $S \ge 0.99$. This preserves 3\textasciiacute{} UTR capture for 10x Chromium and avoids read siphoning from CDS-only predictions.
+We constructed a UTR-aware scRNA-seq reference by anchoring to Ensembl gene models (UTR annotated) and appending only non-overlapping Evo2 models with $S \ge 0.99$. In the refreshed versioned build this added 17,244 Evo2 loci to the 13,114-gene Ensembl backbone, yielding a 30,358-gene reference. This preserves 3\textasciiacute{} UTR capture for 10x Chromium and avoids read siphoning from CDS-only predictions.
 
 \subsection*{S6. Pathway Enrichment (cameraPR)}
 \subsubsection*{S6.1 Gene universe and ranking}
@@ -273,13 +273,19 @@ All analyses were performed on the Dartmouth Discovery HPC cluster:
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.95\linewidth]{../RESULTS/figures/scrna_benchmarking/doublet_ambient_qc.png}
-\caption{\textbf{Supplementary Fig. S1.} Doublet and ambient-RNA quality control for the lamprey immune scRNA-seq analysis. UMI-count distributions and per-cell co-expression diagnostics do not support the interpretation that the iron-associated T-like and B-like populations carrying VLRA+ and VLRB+ programs are dominated by technical doublets or ambient RNA contamination. These diagnostics support the main-text interpretation that the mixed lymphoid/iron-recycling signature reflects a biological state rather than a clustering artifact.}
+\caption{\textbf{Supplementary Fig. S1.} Doublet and ambient-RNA quality control for the lamprey immune scRNA-seq analysis. UMI-count distributions and per-cell co-expression diagnostics do not support the interpretation that the oxidative iron-handling and iron-associated lymphoid populations are dominated by technical doublets or ambient RNA contamination. These diagnostics support the main-text interpretation that the mixed lymphoid/iron-recycling signature reflects a biological state rather than a clustering artifact.}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\linewidth]{../RESULTS/figures/scrna_benchmarking/annotation_source_per_cluster.png}
-\caption{\textbf{Supplementary Fig. S2.} Annotation support for top marker genes across lamprey immune clusters. The dominant signal in the top-marker sets comes from named Ensembl genes plus structurally rescued ortholog calls, whereas novel Evo2-only models contribute little to these particular cluster-defining markers. This panel therefore serves as a supplementary accounting of annotation provenance rather than as the central single-cell validation panel.}
+\caption{\textbf{Supplementary Fig. S2.} Annotation support for top marker genes across lamprey immune clusters. The top-marker sets are dominated by named Ensembl genes together with many anonymous structurally supported loci; directly named rescued ortholog calls are present but do not dominate, and novel Evo2-only models contribute little to these particular cluster-defining markers. This panel therefore serves as a supplementary accounting of annotation provenance rather than as the central single-cell validation panel.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{../RESULTS/figures/suppfig_overall_pathway_lollipop.png}
+\caption{\textbf{Supplementary Fig. S3.} Broad Reactome pathway conservation landscape across the vertebrate innovation set. This panel shows the full top-10 up / top-10 down pathway summary across all Reactome categories, whereas the main-text Fig.~2C focuses specifically on immune-related pathways to emphasize the subset most relevant to the manuscript's annotation-dependent biological interpretation.}
 \end{figure}
 
 \bibliography{references}

@@ -44,8 +44,8 @@ unique_cl = sorted(np.unique(clusters), key=int)
 cluster_labels = {
     '0': 'T-like',
     '1': 'B-like',
-    '2': 'Iron-associated T-like',
-    '3': 'Iron-associated B-like',
+    '2': 'Oxidative iron-handling',
+    '3': 'Iron-associated lymphoid',
 }
 
 

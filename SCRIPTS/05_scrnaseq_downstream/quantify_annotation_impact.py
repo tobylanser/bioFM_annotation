@@ -13,6 +13,7 @@ Outputs:
 import scanpy as sc
 import pandas as pd
 import numpy as np
+import os
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -26,16 +27,21 @@ sys.path.insert(0, str(CONFIG_DIR))
 from paths import PROJECT_HOME
 
 BASE_DIR = PROJECT_HOME
-ADATA_PATH = BASE_DIR / "RESULTS" / "data" / "round4_global_subsets" / "union_immune.h5ad"
-RESCUED_PATH = BASE_DIR / "RESULTS" / "figures" / "deep_functional" / "esm2_rescued_ensembl_genes.csv"
+ADATA_PATH = Path(
+    os.environ.get(
+        "ROUND4_H5AD",
+        str(BASE_DIR / "RESULTS" / "data" / "round4_global_subsets" / "union_immune.h5ad"),
+    )
+)
 OUTDIR = BASE_DIR / "RESULTS" / "figures" / "scrna_benchmarking"
 N_TOP = 25
 
 CELL_TYPE_MAP = {
-    '0': 'T-like (VLRA+)',
-    '1': 'B-like (VLRB+)',
-    '2': 'Iron-associated T-like',
-    '3': 'Iron-associated B-like',
+    '0': 'T-like (VLRA-associated)',
+    '1': 'B-like (VLRB-associated)',
+    '2': 'Oxidative iron-handling',
+    '3': 'Iron-associated lymphoid',
+    '4': 'Iron-associated B-like',
 }
 
 SOURCE_ORDER = [
@@ -51,15 +57,47 @@ SOURCE_COLORS = {
     'Anonymous (ENSPMAG)': '#8E8E93',
     'Novel Evo2 Model': '#A07A5A',
 }
+CELL_TYPE_PALETTE = ['#5B6C8F', '#A06A7B', '#6FA8A8', '#5E8B87', '#8C6B58']
 
 
-def classify_gene(gene_name, rescued_set):
-    if str(gene_name).startswith("Evo2_"):
+def _is_accession_like(value):
+    if pd.isna(value):
+        return True
+    token = str(value).strip()
+    if token == "" or token.lower() == "nan":
+        return True
+    return token.startswith("ENSPMAG") or token.startswith("Evo2_")
+
+
+def classify_gene(var_name, var_row):
+    gene_name = str(var_name)
+    gene_id = str(var_row.get("gene_ids", var_name))
+    original_symbol = var_row.get("original_symbol", "")
+    original_id = var_row.get("original_id", gene_id)
+
+    if gene_name.startswith("Evo2_") or gene_id.startswith("Evo2_") or str(original_id).startswith("Evo2_"):
         return "Novel Evo2 Model"
-    if gene_name in rescued_set:
-        return "ESM-2 Rescued"
-    if str(gene_name).startswith("ENSPMAG"):
-        return "Anonymous (ENSPMAG)"
+
+    if pd.isna(original_symbol):
+        original_symbol_token = ""
+    else:
+        original_symbol_token = str(original_symbol).strip()
+    original_symbol_missing = original_symbol_token == "" or original_symbol_token.lower() == "nan"
+    original_symbol_is_anonymous = (
+        original_symbol_missing
+        or original_symbol_token.startswith("ENSPMAG")
+        or original_symbol_token.startswith("Evo2_")
+    )
+    original_is_anonymous = original_symbol_is_anonymous
+    if original_symbol_missing:
+        original_is_anonymous = _is_accession_like(original_id)
+    current_is_anonymous = _is_accession_like(gene_name)
+
+    if gene_id.startswith("ENSPMAG"):
+        if original_is_anonymous and not current_is_anonymous:
+            return "ESM-2 Rescued"
+        if original_is_anonymous and current_is_anonymous:
+            return "Anonymous (ENSPMAG)"
     return "Named by Ensembl"
 
 
@@ -107,11 +145,8 @@ def main():
     print("Loading Hybrid immune AnnData...")
     adata = sc.read_h5ad(ADATA_PATH)
 
-    rescued_df = pd.read_csv(RESCUED_PATH)
-    rescued_final_names = set(rescued_df['final_name'].dropna().unique())
-
     adata.var['annotation_source'] = [
-        classify_gene(name, rescued_final_names) for name in adata.var_names
+        classify_gene(name, adata.var.loc[name]) for name in adata.var_names
     ]
     adata.obs['cell_type'] = adata.obs['leiden'].map(CELL_TYPE_MAP)
 
@@ -177,6 +212,7 @@ def main():
         burden_df['rescued_markers'] + burden_df['anonymous_markers']
     ) / burden_df['top_markers']
     burden_df.to_csv(OUTDIR / "rescued_marker_burden_by_cluster.csv", index=False)
+    cluster_palette = CELL_TYPE_PALETTE[:len(burden_df)]
 
     fig, ax = plt.subplots(figsize=(7.6, 4.8))
     sns.barplot(
@@ -184,7 +220,7 @@ def main():
         x='cell_type',
         y='rescued_pct',
         hue='cell_type',
-        palette=['#5B6C8F', '#A06A7B', '#5E8B87', '#8C6B58'],
+        palette=cluster_palette,
         dodge=False,
         legend=False,
         ax=ax,
@@ -254,7 +290,7 @@ def main():
         x='cell_type',
         y='rescued_pct',
         hue='cell_type',
-        palette=['#5B6C8F', '#A06A7B', '#5E8B87', '#8C6B58'],
+        palette=cluster_palette,
         dodge=False,
         legend=False,
         ax=axes[0],

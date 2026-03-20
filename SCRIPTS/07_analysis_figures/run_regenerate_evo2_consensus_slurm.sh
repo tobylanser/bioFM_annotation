@@ -1,17 +1,21 @@
 #!/bin/bash
 #SBATCH --job-name=evo2_consensus_faiss
 #SBATCH --account=free
-#SBATCH --partition=gpuq
-#SBATCH --gres=gpu:1
+#SBATCH --partition=standard
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
-#SBATCH --time=24:00:00
+#SBATCH --time=6:00:00
 #SBATCH --output=/dartfs-hpc/rc/home/t/f007z2t/lamprey_annotation/SCRIPTS/logs/evo2_consensus_faiss_%j.log
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "${SCRIPT_DIR}/../configs/lamprey_paths.sh"
+if [[ -n "${PROJECT_HOME:-}" && -f "${PROJECT_HOME}/SCRIPTS/configs/lamprey_paths.sh" ]]; then
+  source "${PROJECT_HOME}/SCRIPTS/configs/lamprey_paths.sh"
+elif [[ -n "${SLURM_SUBMIT_DIR:-}" && -f "${SLURM_SUBMIT_DIR}/SCRIPTS/configs/lamprey_paths.sh" ]]; then
+  source "${SLURM_SUBMIT_DIR}/SCRIPTS/configs/lamprey_paths.sh"
+else
+  source /dartfs-hpc/rc/home/t/f007z2t/lamprey_annotation/SCRIPTS/configs/lamprey_paths.sh
+fi
 
 # Activate conda env with faiss
 if [ -f "$HOME/.conda/etc/profile.d/conda.sh" ]; then

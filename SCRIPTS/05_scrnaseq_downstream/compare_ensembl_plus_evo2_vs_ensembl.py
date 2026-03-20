@@ -21,6 +21,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from collections import Counter
+import shutil
 
 CONFIG_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "configs"))
 sys.path.insert(0, CONFIG_DIR)
@@ -29,27 +30,44 @@ from paths import PROJECT_HOME, PROJECT_SCRATCH
 
 # ── Paths ─────────────────────────────────────────────────────────────────
 BASE_DIR = str(PROJECT_SCRATCH)
-COUNTS_DIR = os.path.join(BASE_DIR, "cellranger_counts")
-OUTPUT_DIR = os.path.join(BASE_DIR, "final_annotation/round4_ensembl_plus_evo2_vs_ensembl")
+COUNTS_DIR = os.environ.get("COUNTS_DIR", os.path.join(BASE_DIR, "cellranger_counts"))
+OUTPUT_DIR = os.environ.get("OUTPUT_DIR", os.path.join(BASE_DIR, "final_annotation/round4_ensembl_plus_evo2_vs_ensembl"))
 os.makedirs(OUTPUT_DIR, exist_ok=True)
+RESULTS_COMPARE_DIR = os.path.join(
+    str(PROJECT_HOME),
+    "RESULTS",
+    "figures",
+    "scRNA_comparison",
+    "ensembl_plus_evo2_vs_ensembl",
+)
+os.makedirs(RESULTS_COMPARE_DIR, exist_ok=True)
 
 # Annotations
 BRAKER_CSV = os.path.join(BASE_DIR, "final_annotation/braker_consensus_annotation.csv")
-EVO2_CSV   = os.path.join(BASE_DIR, "final_annotation/evo2_consensus_annotation.csv")
+EVO2_CSV   = os.environ.get(
+    "EVO2_CSV",
+    os.path.join(BASE_DIR, "final_annotation/evo2_consensus_annotation_cfgfix_20260316.csv"),
+)
 FAISS_TSV  = os.path.join(BASE_DIR, "functional_annotation/evo2_novel_annotations_cosine.tsv")
+UNION_SUFFIX = os.environ.get("UNION_SUFFIX", "Ensembl_Plus_Evo2_cfgfix_20260316")
+ENSEMBL_SUFFIX = os.environ.get("ENSEMBL_SUFFIX", "Ensembl")
 
-METADATA_PATH = str(PROJECT_HOME / "SClampreyscRNA_metadata.xlsx")
+METADATA_CANDIDATES = [
+    os.environ.get("METADATA_PATH", ""),
+    str(PROJECT_HOME / "SClampreyscRNA_metadata.xlsx"),
+    str(PROJECT_HOME / "local_cleanup_archive_20260313" / "loose_data" / "SClampreyscRNA_metadata.xlsx"),
+]
 
 SAMPLES = ["WL-1", "WL-2"]
 
 # CellRanger folder mapping
 UNION_FOLDER_MAP = {
-    "WL-1": "WL-1_Ensembl_Plus_Evo2",
-    "WL-2": "WL-2_Ensembl_Plus_Evo2",
+    "WL-1": f"WL-1_{UNION_SUFFIX}",
+    "WL-2": f"WL-2_{UNION_SUFFIX}",
 }
 ENSEMBL_FOLDER_MAP = {
-    "WL-1": "WL-1_Ensembl",
-    "WL-2": "WL-2_Ensembl",
+    "WL-1": f"WL-1_{ENSEMBL_SUFFIX}",
+    "WL-2": f"WL-2_{ENSEMBL_SUFFIX}",
 }
 
 sc.settings.figdir = OUTPUT_DIR
@@ -62,13 +80,21 @@ DARK_PASTEL_PALETTE = [
     '#6F6A8F',
     '#7C8B5E',
 ]
+RANDOM_SEED = 0
 
 
 # ── Utilities ─────────────────────────────────────────────────────────────
 
 def load_metadata():
     """Load sample metadata."""
-    meta_df = pd.read_excel(METADATA_PATH, engine='openpyxl')
+    metadata_path = next((p for p in METADATA_CANDIDATES if p and os.path.exists(p)), None)
+    if metadata_path is None:
+        raise FileNotFoundError(
+            "Could not locate SClampreyscRNA_metadata.xlsx in any expected path: "
+            + ", ".join([p for p in METADATA_CANDIDATES if p])
+        )
+    print(f"Loading metadata from: {metadata_path}")
+    meta_df = pd.read_excel(metadata_path, engine='openpyxl')
     meta_df['Clean_ID'] = meta_df['WL ID'].astype(str).str.replace('-GEX', '').str.strip()
     meta_df = meta_df.set_index('Clean_ID')
     return meta_df
@@ -94,19 +120,19 @@ def build_name_atlas():
             clean_id = raw_id.split('.')[0] # e.g. ENSPMAG00000000001
             final_name = str(row.get('final_name', clean_id))
             confidence = str(row.get('confidence', ''))
-            if confidence == 'High' and final_name != 'nan' and 'Uncharacterized' not in final_name:
+            if confidence in {'High', 'Medium'} and final_name != 'nan' and 'Uncharacterized' not in final_name:
                 id_to_name[clean_id] = final_name.upper()
 
     # 2. ESM results for Evo2
     print("  Parsing ESM results for Evo2 names...")
-    evo2_csv = os.path.join(BASE_DIR, "final_annotation", "evo2_consensus_annotation.csv")
+    evo2_csv = EVO2_CSV
     if os.path.exists(evo2_csv):
         df_evo = pd.read_csv(evo2_csv)
         for _, row in df_evo.iterrows():
             raw_id = str(row['braker_id'])
             final_name = str(row.get('final_name', raw_id))
             confidence = str(row.get('confidence', ''))
-            if confidence == 'High' and raw_id != final_name and final_name != 'nan' and 'Uncharacterized' not in final_name:
+            if confidence in {'High', 'Medium'} and raw_id != final_name and final_name != 'nan' and 'Uncharacterized' not in final_name:
                  id_to_name[raw_id] = final_name.upper()
                  # clean id
                  clean = raw_id.split('_T')[0].split('.t')[0]
@@ -151,8 +177,8 @@ def cluster_and_preprocess(adata, label=""):
     sc.pp.highly_variable_genes(adata, n_top_genes=min(2500, adata.n_vars - 1), flavor='seurat')
     sc.tl.pca(adata, svd_solver='arpack')
     sc.pp.neighbors(adata, n_neighbors=30, n_pcs=30)
-    sc.tl.umap(adata, min_dist=0.4)
-    sc.tl.leiden(adata, resolution=0.5)
+    sc.tl.umap(adata, min_dist=0.4, random_state=RANDOM_SEED)
+    sc.tl.leiden(adata, resolution=0.5, random_state=RANDOM_SEED)
 
     return adata
 
@@ -184,11 +210,15 @@ def isolate_immune_robust(adata, label=""):
     sc.pp.highly_variable_genes(adata_immune, n_top_genes=2000, flavor='seurat')
     sc.tl.pca(adata_immune, svd_solver='arpack')
     sc.pp.neighbors(adata_immune, n_neighbors=15, n_pcs=30)
-    sc.tl.leiden(adata_immune, resolution=0.5)
+    sc.tl.leiden(adata_immune, resolution=0.5, random_state=RANDOM_SEED)
 
-    # Convert var_names temporarily to original IDs for reliable marker identification
-    if 'original_id' in adata_immune.var:
-        orig_names = adata_immune.var['original_id'].copy()
+    # Convert var_names temporarily to raw IDs for reliable marker identification.
+    if 'gene_ids' in adata_immune.var:
+        orig_names = adata_immune.var['gene_ids'].astype(str).copy()
+        current_names = adata_immune.var_names.copy()
+        adata_immune.var_names = orig_names
+    elif 'original_id' in adata_immune.var:
+        orig_names = adata_immune.var['original_id'].astype(str).copy()
         current_names = adata_immune.var_names.copy()
         adata_immune.var_names = orig_names
 
@@ -226,11 +256,11 @@ def isolate_immune_robust(adata, label=""):
         sc.pp.highly_variable_genes(adata_immune, n_top_genes=2000, flavor='seurat')
         sc.tl.pca(adata_immune, svd_solver='arpack')
         sc.pp.neighbors(adata_immune, n_neighbors=15, n_pcs=30)
-        sc.tl.umap(adata_immune, min_dist=0.3)
-        sc.tl.leiden(adata_immune, resolution=0.5)
+        sc.tl.umap(adata_immune, min_dist=0.3, random_state=RANDOM_SEED)
+        sc.tl.leiden(adata_immune, resolution=0.5, random_state=RANDOM_SEED)
     else:
         print("  No residual RBC clusters found.")
-        sc.tl.umap(adata_immune, min_dist=0.3)
+        sc.tl.umap(adata_immune, min_dist=0.3, random_state=RANDOM_SEED)
 
     return adata_immune, rbc_cluster
 
@@ -284,29 +314,18 @@ def build_streaming_object(meta_df, id_to_name):
         ad = sc.read_10x_h5(h5)
         ad.var_names_make_unique()
         ad.obs['sample'] = sample
-        ad.var['original_id'] = ad.var_names.tolist()
+        ad.var['original_symbol'] = ad.var_names.tolist()
+        if 'gene_ids' in ad.var.columns:
+            ad.var['original_id'] = ad.var['gene_ids'].astype(str).tolist()
+        else:
+            ad.var['original_id'] = ad.var_names.tolist()
         ad.obs_names_make_unique()
-        
-        # Rename Ensembl genes too
-        clean_names = ad.var_names.str.replace(r'-\d+$', '', regex=True)
-        new_names = []
-        for cn, orig in zip(clean_names, ad.var_names):
-            mapped = id_to_name.get(cn)
-            if mapped:
-                new_names.append(str(mapped))
-            else:
-                new_names.append(orig)
-        ad.var_names = new_names
-        ad.var_names_make_unique()
 
         if sample in meta_df.index:
             sample_meta = meta_df.loc[sample]
             sample_meta = sample_meta.iloc[0] if isinstance(sample_meta, pd.DataFrame) else sample_meta
             for col in meta_df.columns:
                 ad.obs[col] = sample_meta[col]
-
-        # Store original CellRanger IDs
-        ad.var['original_id'] = ad.var_names.tolist()
 
         clean_names = ad.var_names.str.replace(r'-\d+$', '', regex=True)
         new_names = []
@@ -356,7 +375,11 @@ def build_ensembl_object(meta_df):
         ad = sc.read_10x_h5(h5)
         ad.var_names_make_unique()
         ad.obs['sample'] = sample
-        ad.var['original_id'] = ad.var_names.tolist()
+        ad.var['original_symbol'] = ad.var_names.tolist()
+        if 'gene_ids' in ad.var.columns:
+            ad.var['original_id'] = ad.var['gene_ids'].astype(str).tolist()
+        else:
+            ad.var['original_id'] = ad.var_names.tolist()
 
         if sample in meta_df.index:
             sample_meta = meta_df.loc[sample]
@@ -392,6 +415,7 @@ def plot_side_by_side_umap(ad1, ad2, label1, label2, suffix="global"):
     plt.tight_layout()
     out = os.path.join(OUTPUT_DIR, f"umap_comparison_{suffix}.png")
     fig.savefig(out, dpi=150, bbox_inches='tight')
+    shutil.copy2(out, os.path.join(RESULTS_COMPARE_DIR, os.path.basename(out)))
     plt.close(fig)
     print(f"  📊 {out}")
 

@@ -28,7 +28,12 @@ SAMPLES = ["WL-1", "WL-2"]
 
 def pick_union_path(sample):
     # Prefer Ensembl_Plus_Evo2 for latest control samples
-    candidates = [f"{sample}_Ensembl_Plus_Evo2", f"{sample}_Union_v3", f"{sample}_Union"]
+    candidates = [
+        f"{sample}_Ensembl_Plus_Evo2_cfgfix_20260316",
+        f"{sample}_Ensembl_Plus_Evo2",
+        f"{sample}_Union_v3",
+        f"{sample}_Union",
+    ]
     for c in candidates:
         p = COUNT_DIR / c / "outs" / "filtered_feature_bc_matrix.h5"
         if p.exists():

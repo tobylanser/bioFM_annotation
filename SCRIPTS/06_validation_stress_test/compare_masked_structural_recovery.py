@@ -17,7 +17,7 @@ import seaborn as sns
 import torch
 
 
-THRESHOLDS = [0.95, 0.9627, 0.9751, 0.99]
+DEFAULT_THRESHOLDS = [0.95, 0.9587, 0.9745, 0.99]
 
 
 def load_embeddings(path: Path) -> tuple[list[str], np.ndarray]:
@@ -46,21 +46,21 @@ def search(query_path: Path, truth_ids: list[str], truth_vecs: np.ndarray) -> pd
     })
 
 
-def summarize(df: pd.DataFrame, label: str) -> dict[str, float]:
+def summarize(df: pd.DataFrame, label: str, thresholds: list[float]) -> dict[str, float]:
     row: dict[str, float] = {
         "model": label,
         "n_proteins": int(len(df)),
         "median_top_cosine": float(df["top_cosine"].median()),
         "mean_top_cosine": float(df["top_cosine"].mean()),
     }
-    for thresh in THRESHOLDS:
+    for thresh in thresholds:
         n = int((df["top_cosine"] >= thresh).sum())
         row[f"n_ge_{thresh}"] = n
         row[f"pct_ge_{thresh}"] = float(n / max(1, len(df)))
     return row
 
 
-def plot(summary_df: pd.DataFrame, hits_df: pd.DataFrame, out_png: Path) -> None:
+def plot(summary_df: pd.DataFrame, hits_df: pd.DataFrame, out_png: Path, thresholds: list[float]) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(12.6, 4.8), gridspec_kw={"width_ratios": [1.1, 1.0]})
     order = [m for m in ["BRAKER (post-processed)", "ANNEVO (post-processed)", "Evo2 (post-processed)"] if m in summary_df["model"].tolist()]
     palette = {
@@ -69,10 +69,9 @@ def plot(summary_df: pd.DataFrame, hits_df: pd.DataFrame, out_png: Path) -> None
         "Evo2 (post-processed)": "#b2182b",
     }
 
-    thresh_labels = [f">= {t:.4g}" for t in THRESHOLDS]
     plot_rows = []
     for _, row in summary_df.iterrows():
-        for t in THRESHOLDS:
+        for t in thresholds:
             plot_rows.append({
                 "Model": row["model"],
                 "Threshold": f">= {t:.4g}",
@@ -97,7 +96,7 @@ def plot(summary_df: pd.DataFrame, hits_df: pd.DataFrame, out_png: Path) -> None
         linewidth=2,
         ax=axes[1],
     )
-    for t in THRESHOLDS[1:]:
+    for t in thresholds[1:]:
         axes[1].axvline(t, linestyle="--", linewidth=1.0, color="#777777", alpha=0.7)
     axes[1].set_title("Top-hit Structural Similarity Distribution", fontweight="bold")
     axes[1].set_xlabel("Top zebrafish cosine similarity")
@@ -116,7 +115,9 @@ def main() -> None:
     parser.add_argument("--evo2-emb", required=True)
     parser.add_argument("--annevo-emb")
     parser.add_argument("--outdir", required=True)
+    parser.add_argument("--thresholds", nargs="+", type=float, default=DEFAULT_THRESHOLDS)
     args = parser.parse_args()
+    thresholds = sorted(set(float(t) for t in args.thresholds))
 
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
@@ -142,15 +143,15 @@ def main() -> None:
     evo2_hits.to_csv(outdir / "evo2_masked_structural_hits.csv", index=False)
     hit_tables.append(evo2_hits)
 
-    summary_rows = [summarize(braker_hits, "BRAKER (post-processed)")]
+    summary_rows = [summarize(braker_hits, "BRAKER (post-processed)", thresholds)]
     if args.annevo_emb:
-        summary_rows.append(summarize(annevo_hits, "ANNEVO (post-processed)"))
-    summary_rows.append(summarize(evo2_hits, "Evo2 (post-processed)"))
+        summary_rows.append(summarize(annevo_hits, "ANNEVO (post-processed)", thresholds))
+    summary_rows.append(summarize(evo2_hits, "Evo2 (post-processed)", thresholds))
     summary_df = pd.DataFrame(summary_rows)
     summary_df.to_csv(outdir / "masked_structural_recovery_summary.csv", index=False)
 
     combined = pd.concat(hit_tables, ignore_index=True)
-    plot(summary_df, combined, outdir / "masked_postprocessed_structural_recovery.png")
+    plot(summary_df, combined, outdir / "masked_postprocessed_structural_recovery.png", thresholds)
 
     print(summary_df.to_string(index=False))
 

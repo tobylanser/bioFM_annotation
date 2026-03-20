@@ -9,13 +9,13 @@ then maps the TF symbols onto the Ensembl + Evo2 consensus orthology calls.
 from __future__ import annotations
 
 import math
+import os
 from pathlib import Path
 import sys
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import requests
 import seaborn as sns
 
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
@@ -27,14 +27,14 @@ BASE_DIR = PROJECT_HOME
 SCRATCH_DIR = PROJECT_SCRATCH / "final_annotation"
 
 ENSEMBL_CSV = SCRATCH_DIR / "ensembl_consensus_annotation.csv"
-EVO2_CSV = SCRATCH_DIR / "evo2_consensus_annotation.csv"
+EVO2_CSV = Path(os.environ.get("EVO2_CSV", str(SCRATCH_DIR / "evo2_consensus_annotation_cfgfix_20260316.csv")))
 TF_REF = BASE_DIR / "RESULTS" / "data" / "reference" / "lambert_human_tfs_v1.01.csv"
 
 OUT_TABLE_DIR = BASE_DIR / "RESULTS" / "tables"
 OUT_FIG_DIR = BASE_DIR / "RESULTS" / "figures"
 
-THRESH_VERT = 0.9627
-THRESH_BILAT = 0.9751
+THRESH_VERT = float(os.environ.get("THRESH_VERT", "0.9586894512176514"))
+THRESH_BILAT = float(os.environ.get("THRESH_BILAT", "0.974533200263977"))
 
 TF_URL = "https://humantfs.ccbr.utoronto.ca/download/v_1.01/DatabaseExtract_v_1.01.csv"
 
@@ -43,6 +43,7 @@ def ensure_tf_reference() -> Path:
     TF_REF.parent.mkdir(parents=True, exist_ok=True)
     if TF_REF.exists():
         return TF_REF
+    import requests
     r = requests.get(TF_URL, timeout=60)
     r.raise_for_status()
     TF_REF.write_bytes(r.content)

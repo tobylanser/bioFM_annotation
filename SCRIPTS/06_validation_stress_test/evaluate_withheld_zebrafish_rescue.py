@@ -20,7 +20,7 @@ import seaborn as sns
 import torch
 
 
-THRESHOLDS = [0.95, 0.9627, 0.9751, 0.99]
+DEFAULT_THRESHOLDS = [0.95, 0.9587, 0.9745, 0.99]
 MIN_LENGTHS = [30, 50, 100]
 
 
@@ -320,9 +320,11 @@ def main() -> None:
     parser.add_argument("--truth-emb", required=True)
     parser.add_argument("--evo2-emb", required=True)
     parser.add_argument("--outdir", required=True)
-    parser.add_argument("--strict-threshold", type=float, default=0.9751)
+    parser.add_argument("--thresholds", nargs="+", type=float, default=DEFAULT_THRESHOLDS)
+    parser.add_argument("--strict-threshold", type=float, default=0.9745)
     parser.add_argument("--strict-min-aa", type=int, default=100)
     args = parser.parse_args()
+    thresholds = sorted(set(float(t) for t in args.thresholds))
 
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
@@ -348,7 +350,7 @@ def main() -> None:
     best_rescued_set: set[str] = set()
     best_selected_hit_map: dict[str, str] = {}
     for min_len in MIN_LENGTHS:
-        for thresh in THRESHOLDS:
+        for thresh in thresholds:
             passing_ids = set(
                 hits.loc[(hits["protein_len"] >= min_len) & (hits["top_cosine"] >= thresh), "query_id"].tolist()
             )

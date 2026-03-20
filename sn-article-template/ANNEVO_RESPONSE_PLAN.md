@@ -419,6 +419,9 @@ These findings were checked against the public ANNEVO repository and the current
   - structure-only comparison is fair
   - semantic-assignment comparison is fair with postprocessing
   - direct scRNA reference comparison is only partially fair and should be framed as downstream usability, not pure annotation accuracy
+- Current project status:
+  - the refreshed Ensembl+Evo2 scRNA branch is now complete and stable enough for manuscript use
+  - ANNEVO remains acknowledged in the manuscript text, but not yet promoted into a main figure pending the fully refreshed hard-masked zebrafish benchmark
 
 ### Practical verdict
 
@@ -489,3 +492,27 @@ The strategic goal is not to beat ANNEVO at being ANNEVO. The goal is to show th
    - rescue-space counts
    - representative immune/developmental recoveries
 4. Decide whether the ANNEVO comparison is strong enough for a main-text panel or belongs in the supplement.
+
+## 14. Zebrafish Masked Benchmark Decision
+
+Current recommendation: **do not swap ANNEVO into the main Figure 4 yet**.
+
+Why:
+
+1. The raw masked benchmark logic is now cleaner and more defensible:
+   - [../SCRIPTS/06_validation_stress_test/step104d_compare_masked_zebrafish.py](../SCRIPTS/06_validation_stress_test/step104d_compare_masked_zebrafish.py)
+     now evaluates exon-only, strand-aware overlap.
+2. The current Evo2 masked side on disk is still based on the pre-`cfgfix`
+   masked run, so the three-way BRAKER/ANNEVO/Evo2 comparison is not yet fully
+   fair.
+3. The current ANNEVO-inclusive figure
+   (`fig4_zebrafish_validation_summary_plus_annevo.png`) is asymmetric:
+   ANNEVO appears in the raw caller panel, but the rescue-tradeoff panels still
+   summarize Evo2-only rescue filtering.
+
+Implication:
+
+- ANNEVO should remain acknowledged in text now.
+- ANNEVO can be promoted to a figure panel only after the masked `cfgfix` Evo2
+  rerun, the refreshed withheld-rescue benchmark, and the versioned ANNEVO-aware
+  comparison are regenerated together.

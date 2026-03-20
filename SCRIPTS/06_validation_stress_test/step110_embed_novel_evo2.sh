@@ -13,11 +13,38 @@
 # Step 110: Embed Novel Evo2 Proteins with ESM-2 650M
 # ────────────────────────────────────────────────────────────────
 
-SCRATCH_DIR="/dartfs-hpc/scratch/f007z2t/lamprey_annotation"
-PROTEIN_FASTA="${SCRATCH_DIR}/functional_annotation/evo2_novel_proteins.fa"
-OUTPUT_PT="${SCRATCH_DIR}/functional_annotation/evo2_novel_embeddings.pt"
+set -euo pipefail
 
-source ~/.bashrc
+if [[ -n "${PROJECT_HOME:-}" && -f "${PROJECT_HOME}/SCRIPTS/configs/lamprey_paths.sh" ]]; then
+  source "${PROJECT_HOME}/SCRIPTS/configs/lamprey_paths.sh"
+elif [[ -n "${SLURM_SUBMIT_DIR:-}" && -f "${SLURM_SUBMIT_DIR}/SCRIPTS/configs/lamprey_paths.sh" ]]; then
+  source "${SLURM_SUBMIT_DIR}/SCRIPTS/configs/lamprey_paths.sh"
+else
+  source /dartfs-hpc/rc/home/t/f007z2t/lamprey_annotation/SCRIPTS/configs/lamprey_paths.sh
+fi
+
+SCRATCH_DIR="${PROJECT_SCRATCH}"
+PROTEIN_FASTA="${PROTEIN_FASTA:-${SCRATCH_DIR}/functional_annotation/evo2_novel_proteins.fa}"
+OUTPUT_PT="${OUTPUT_PT:-${SCRATCH_DIR}/functional_annotation/evo2_novel_embeddings.pt}"
+
+export PROTEIN_FASTA
+export OUTPUT_PT
+
+mkdir -p "$(dirname "$OUTPUT_PT")"
+
+if [ -f "$HOME/.conda/etc/profile.d/conda.sh" ]; then
+  source "$HOME/.conda/etc/profile.d/conda.sh"
+elif [ -f "$HOME/miniconda3/etc/profile.d/conda.sh" ]; then
+  source "$HOME/miniconda3/etc/profile.d/conda.sh"
+elif [ -f "$HOME/anaconda3/etc/profile.d/conda.sh" ]; then
+  source "$HOME/anaconda3/etc/profile.d/conda.sh"
+elif [ -f "${MINICONDA_PROFILE}" ]; then
+  source "${MINICONDA_PROFILE}"
+else
+  echo "conda.sh not found" >&2
+  exit 1
+fi
+
 conda activate esm2_env
 
 # Inference Logic (Adapted from Step 105)

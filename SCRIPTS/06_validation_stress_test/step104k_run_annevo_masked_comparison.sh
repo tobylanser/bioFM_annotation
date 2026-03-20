@@ -9,9 +9,7 @@
 #SBATCH --time=08:00:00
 #SBATCH --output=/dartfs-hpc/rc/lab/F/FrostH/members/f007z2t/lamprey_annotation/validation_stress_test/logs/annevo_masked_cmp_%j.log
 
-set -eo pipefail
-source /etc/bashrc
-source ~/.bashrc
+set -euo pipefail
 
 if [[ -n "${PROJECT_HOME:-}" ]]; then
   PROJECT_HOME="${PROJECT_HOME}"
@@ -23,18 +21,25 @@ else
 fi
 source "${PROJECT_HOME}/SCRIPTS/configs/lamprey_paths.sh"
 
+if [ -f "${MINICONDA_PROFILE}" ]; then
+  source "${MINICONDA_PROFILE}"
+else
+  echo "conda.sh not found" >&2
+  exit 1
+fi
 conda activate esm2_env
 
 VAL_DIR="${PROJECT_LAB}/validation_stress_test"
-WITHHELD_DIR="${VAL_DIR}/withheld_rescue_benchmark"
-POST_DIR="${VAL_DIR}/masked_postprocessed"
+RUN_TAG="${RUN_TAG:-cfgfix_20260316}"
+WITHHELD_DIR="${WITHHELD_DIR:-${VAL_DIR}/withheld_rescue_benchmark_${RUN_TAG}}"
+POST_DIR="${POST_DIR:-${VAL_DIR}/masked_postprocessed_${RUN_TAG}}"
 ANNEVO_POST_DIR="${ANNEVO_POST_DIR:-${VAL_DIR}/annevo_masked_postprocessed}"
-ANNEVO_CMP_DIR="${ANNEVO_CMP_DIR:-${VAL_DIR}/annevo_masked_comparison}"
+ANNEVO_CMP_DIR="${ANNEVO_CMP_DIR:-${VAL_DIR}/annevo_masked_comparison_${RUN_TAG}}"
 
 TRUTH_GTF="${TRUTH_GTF:-${VAL_DIR}/Danio_rerio.GRCz11.113.gtf}"
 TRUTH_EMB="${TRUTH_EMB:-${PROJECT_SCRATCH}/esm2_results/new_species/zebrafish_UP000000437_embeddings.pt}"
 BRAKER_RAW_GTF="${BRAKER_RAW_GTF:-${VAL_DIR}/full_genome/braker_out_masked/braker/augustus.hints.gtf}"
-EVO2_RAW_GFF="${EVO2_RAW_GFF:-${VAL_DIR}/lamprey_evo2_masked_merged.gff3}"
+EVO2_RAW_GFF="${EVO2_RAW_GFF:-${VAL_DIR}/lamprey_evo2_masked_merged_${RUN_TAG}.gff3}"
 BRAKER_FASTA="${BRAKER_FASTA:-${POST_DIR}/braker_masked.proteins.fa}"
 EVO2_FASTA="${EVO2_FASTA:-${POST_DIR}/evo2_masked.proteins.fa}"
 ANNEVO_GFF="${ANNEVO_GFF:-${VAL_DIR}/annevo_masked/annevo_masked.gff}"

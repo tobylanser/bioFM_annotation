@@ -20,21 +20,24 @@ sys.path.insert(0, CONFIG_DIR)
 from paths import PROJECT_LAB, PROJECT_SCRATCH
 
 BASE_DIR = str(PROJECT_SCRATCH)
-COUNTS_DIR = os.path.join(BASE_DIR, "cellranger_counts")
+COUNTS_DIR = os.environ.get("COUNTS_DIR", os.path.join(BASE_DIR, "cellranger_counts"))
+UNION_SUFFIX = os.environ.get("UNION_SUFFIX", "Ensembl_Plus_Evo2_cfgfix_20260316")
+ENSEMBL_SUFFIX = os.environ.get("ENSEMBL_SUFFIX", "Ensembl")
 
 OUT_BASE = str(PROJECT_LAB)
 OUT_DIR = os.path.join(OUT_BASE, f"integration_global_{datetime.date.today().isoformat()}")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 SAMPLES = ["WL-1", "WL-2"]
+RANDOM_SEED = 0
 
 UNION_FOLDER_MAP = {
-    "WL-1": "WL-1_Ensembl_Plus_Evo2",
-    "WL-2": "WL-2_Ensembl_Plus_Evo2",
+    "WL-1": f"WL-1_{UNION_SUFFIX}",
+    "WL-2": f"WL-2_{UNION_SUFFIX}",
 }
 ENSEMBL_FOLDER_MAP = {
-    "WL-1": "WL-1_Ensembl",
-    "WL-2": "WL-2_Ensembl",
+    "WL-1": f"WL-1_{ENSEMBL_SUFFIX}",
+    "WL-2": f"WL-2_{ENSEMBL_SUFFIX}",
 }
 
 
@@ -49,17 +52,20 @@ def build_name_atlas():
             clean_id = raw_id.split('.')[0]
             final_name = str(row.get('final_name', clean_id))
             confidence = str(row.get('confidence', ''))
-            if confidence == 'High' and final_name != 'nan' and 'Uncharacterized' not in final_name:
+            if confidence in {'High', 'Medium'} and final_name != 'nan' and 'Uncharacterized' not in final_name:
                 id_to_name[clean_id] = final_name.upper()
 
-    evo2_csv = os.path.join(BASE_DIR, "final_annotation/evo2_consensus_annotation.csv")
+    evo2_csv = os.environ.get(
+        "EVO2_CSV",
+        os.path.join(BASE_DIR, "final_annotation/evo2_consensus_annotation_cfgfix_20260316.csv"),
+    )
     if os.path.exists(evo2_csv):
         df_evo = pd.read_csv(evo2_csv)
         for _, row in df_evo.iterrows():
             raw_id = str(row['braker_id'])
             final_name = str(row.get('final_name', raw_id))
             confidence = str(row.get('confidence', ''))
-            if confidence == 'High' and raw_id != final_name and final_name != 'nan' and 'Uncharacterized' not in final_name:
+            if confidence in {'High', 'Medium'} and raw_id != final_name and final_name != 'nan' and 'Uncharacterized' not in final_name:
                 id_to_name[raw_id] = final_name.upper()
                 clean = raw_id.split('_T')[0].split('.t')[0]
                 id_to_name[clean] = final_name.upper()
@@ -92,8 +98,8 @@ def cluster_and_preprocess(adata, label=""):
     sc.pp.highly_variable_genes(adata, n_top_genes=min(2500, adata.n_vars - 1), flavor='seurat')
     sc.tl.pca(adata, svd_solver='arpack')
     sc.pp.neighbors(adata, n_neighbors=30, n_pcs=30)
-    sc.tl.umap(adata, min_dist=0.4)
-    sc.tl.leiden(adata, resolution=0.5)
+    sc.tl.umap(adata, min_dist=0.4, random_state=RANDOM_SEED)
+    sc.tl.leiden(adata, resolution=0.5, random_state=RANDOM_SEED)
 
     return adata
 
@@ -110,8 +116,12 @@ def build_union_object(id_to_name):
         ad.obs['sample'] = sample
         ad.obs_names_make_unique()
 
-        # Preserve original IDs before remap
-        ad.var['original_id'] = ad.var_names.tolist()
+        # Preserve raw feature IDs before remap.
+        ad.var['original_symbol'] = ad.var_names.tolist()
+        if 'gene_ids' in ad.var.columns:
+            ad.var['original_id'] = ad.var['gene_ids'].astype(str).tolist()
+        else:
+            ad.var['original_id'] = ad.var_names.tolist()
 
         # Remap Ensembl/Evo2 IDs to symbols using name atlas
         clean_names = ad.var_names.str.replace(r'-\d+$', '', regex=True)
@@ -149,7 +159,11 @@ def build_ensembl_object():
         ad.var_names_make_unique()
         ad.obs['sample'] = sample
         ad.obs_names_make_unique()
-        ad.var['original_id'] = ad.var_names.tolist()
+        ad.var['original_symbol'] = ad.var_names.tolist()
+        if 'gene_ids' in ad.var.columns:
+            ad.var['original_id'] = ad.var['gene_ids'].astype(str).tolist()
+        else:
+            ad.var['original_id'] = ad.var_names.tolist()
         adatas.append(ad)
         print(f"Loaded Ensembl {sample}: {ad.n_obs} cells x {ad.n_vars} genes")
 

@@ -17,6 +17,7 @@ This uses the manuscript structural catalog universe:
 """
 
 from pathlib import Path
+import os
 import sys
 import pandas as pd
 import numpy as np
@@ -34,7 +35,7 @@ BASE = PROJECT_HOME
 SCRATCH = PROJECT_SCRATCH / "final_annotation"
 
 ENSEMBL_CSV = SCRATCH / "ensembl_consensus_annotation.csv"
-EVO2_CSV = SCRATCH / "evo2_consensus_annotation.csv"
+EVO2_CSV = Path(os.environ.get("EVO2_CSV", str(SCRATCH / "evo2_consensus_annotation_cfgfix_20260316.csv")))
 SEQ_TSV = BASE / "RESULTS/data/diamond/lamprey_vs_human_seqid_current.tsv"
 
 OUT_TABLE = BASE / "RESULTS/tables/full_rescue_space_classification.csv"
@@ -42,7 +43,7 @@ OUT_SUMMARY = BASE / "RESULTS/tables/full_rescue_space_summary.csv"
 OUT_EXAMPLES = BASE / "RESULTS/tables/full_rescue_space_examples.csv"
 OUT_FIG = BASE / "RESULTS/figures/full_rescue_space_summary.png"
 
-THRESH_STRUCT = 0.96
+THRESH_STRUCT = float(os.environ.get("THRESH_VERT", "0.9586894512176514"))
 THRESH_SEQ = 30.0
 MANUSCRIPT_NOVEL_EVO2 = 20871
 
@@ -171,7 +172,7 @@ def make_figure(summary):
                bbox=dict(boxstyle="round,pad=0.35", fc="white", ec="black", alpha=0.9),
                fontsize=11, fontweight="bold")
 
-    fig.suptitle(f"Structural rescue classification in the 31,286-gene manuscript catalog (S > {THRESH_STRUCT})",
+    fig.suptitle(f"Structural rescue classification in the 31,286-gene manuscript catalog (S >= {THRESH_STRUCT:.4f})",
                  fontsize=14, fontweight="bold", y=1.02)
     plt.tight_layout()
     fig.savefig(OUT_FIG, dpi=300, bbox_inches="tight")

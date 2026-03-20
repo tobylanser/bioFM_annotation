@@ -7,20 +7,34 @@
 #SBATCH --time=24:00:00
 #SBATCH --output=/dartfs-hpc/rc/lab/F/FrostH/members/f007z2t/lamprey_annotation/validation_stress_test/logs/zf_withheld_rescue_%j.log
 
-set -eo pipefail
-source /etc/bashrc
-source ~/.bashrc
+set -euo pipefail
+
+PROJECT_HOME_DEFAULT="/dartfs-hpc/rc/home/t/f007z2t/lamprey_annotation"
+source "${PROJECT_HOME_DEFAULT}/SCRIPTS/configs/lamprey_paths.sh"
+
+if [ -f "${MINICONDA_PROFILE}" ]; then
+  source "${MINICONDA_PROFILE}"
+else
+  echo "conda.sh not found" >&2
+  exit 1
+fi
+
 conda activate esm2_env
 
-LAB_DIR="/dartfs-hpc/rc/home/t/f007z2t/lamprey_annotation"
-VAL_DIR="/dartfs-hpc/rc/lab/F/FrostH/members/f007z2t/lamprey_annotation/validation_stress_test"
-WITHHELD_DIR="${VAL_DIR}/withheld_rescue_benchmark"
+LAB_DIR="${PROJECT_HOME}"
+VAL_DIR="${PROJECT_LAB}/validation_stress_test"
+RUN_TAG="${RUN_TAG:-cfgfix_20260316}"
+WITHHELD_DIR="${WITHHELD_DIR:-${VAL_DIR}/withheld_rescue_benchmark_${RUN_TAG}}"
+STRICT_THRESHOLD="${STRICT_THRESHOLD:-0.9745}"
+STRICT_MIN_AA="${STRICT_MIN_AA:-100}"
+THRESHOLDS="${THRESHOLDS:-0.95 0.9587 0.9745 0.99}"
 mkdir -p "${WITHHELD_DIR}"
 
 TRUTH_GTF="${VAL_DIR}/Danio_rerio.GRCz11.113.gtf"
-EVO2_GTF="${VAL_DIR}/masked_postprocessed/evo2_masked_postprocessed.gtf"
-EVO2_FASTA="${VAL_DIR}/masked_postprocessed/evo2_masked.proteins.fa"
-EVO2_EMB="${WITHHELD_DIR}/evo2_masked_embeddings.pt"
+POST_DIR="${POST_DIR:-${VAL_DIR}/masked_postprocessed_${RUN_TAG}}"
+EVO2_GTF="${EVO2_GTF:-${POST_DIR}/evo2_masked_postprocessed.gtf}"
+EVO2_FASTA="${EVO2_FASTA:-${POST_DIR}/evo2_masked.proteins.fa}"
+EVO2_EMB="${EVO2_EMB:-${WITHHELD_DIR}/evo2_masked_embeddings.pt}"
 TRUTH_EMB="/dartfs-hpc/scratch/f007z2t/lamprey_annotation/esm2_results/new_species/zebrafish_UP000000437_embeddings.pt"
 
 python "${LAB_DIR}/SCRIPTS/06_validation_stress_test/prepare_withheld_zebrafish_reference.py" \
@@ -42,12 +56,13 @@ python "${LAB_DIR}/SCRIPTS/06_validation_stress_test/evaluate_withheld_zebrafish
   --evo2-proteins "${EVO2_FASTA}" \
   --truth-emb "${TRUTH_EMB}" \
   --evo2-emb "${EVO2_EMB}" \
-  --strict-threshold 0.9751 \
-  --strict-min-aa 100 \
+  --thresholds ${THRESHOLDS} \
+  --strict-threshold "${STRICT_THRESHOLD}" \
+  --strict-min-aa "${STRICT_MIN_AA}" \
   --outdir "${WITHHELD_DIR}"
 
 python "${LAB_DIR}/SCRIPTS/06_validation_stress_test/generate_masked_benchmark_figure.py" \
-  --raw-genomic-csv "${VAL_DIR}/masked_stress_test_results/masked_stress_test_metrics.csv" \
+  --raw-genomic-csv "${RAW_METRICS_CSV:-${VAL_DIR}/masked_stress_test_results_${RUN_TAG}/masked_stress_test_metrics.csv}" \
   --rescue-summary-csv "${WITHHELD_DIR}/zebrafish_withheld_rescue_summary.csv" \
   --rescue-strict-csv "${WITHHELD_DIR}/zebrafish_withheld_rescue_strict.csv" \
   --output "${WITHHELD_DIR}/fig4_zebrafish_validation_summary.png"

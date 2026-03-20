@@ -33,11 +33,11 @@ OUTPUT_DIR = f"{HOME_DIR}/figures"
 
 # Data
 ENSEMBL_CSV = f"{SCRATCH_DIR}/final_annotation/ensembl_consensus_annotation.csv"
-EVO2_CSV = f"{SCRATCH_DIR}/final_annotation/evo2_consensus_annotation.csv"
+EVO2_CSV = os.environ.get("EVO2_CSV", f"{SCRATCH_DIR}/final_annotation/evo2_consensus_annotation_cfgfix_20260316.csv")
 
 # Thresholds
-THRESH_VERT = 0.9627
-THRESH_BILAT = 0.9751
+THRESH_VERT = float(os.environ.get("THRESH_VERT", "0.9586894512176514"))
+THRESH_BILAT = float(os.environ.get("THRESH_BILAT", "0.974533200263977"))
 
 # Curated genes to highlight (rescued developmental genes mentioned in manuscript)
 HIGHLIGHT_GENES = {

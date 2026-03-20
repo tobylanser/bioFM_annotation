@@ -43,18 +43,18 @@ BRAKER_GTF = f"{SCRATCH_DIR}/final_annotation/braker_only.fixed.gtf"
 EVO2_GTF = f"{SCRATCH_DIR}/evo2_final.v3_corrected.gtf"
 
 # Consensus CSVs
-CONSENSUS_CSV = f"{SCRATCH_DIR}/final_annotation/evo2_consensus_annotation.csv"
+CONSENSUS_CSV = os.environ.get("EVO2_CSV", f"{SCRATCH_DIR}/final_annotation/evo2_consensus_annotation_cfgfix_20260316.csv")
 BRAKER_CONSENSUS = f"{SCRATCH_DIR}/final_annotation/braker_consensus_annotation.csv"
 ENSEMBL_CONSENSUS = f"{SCRATCH_DIR}/final_annotation/ensembl_consensus_annotation.csv"
 
 # Pathway and immune data (RESULTS directory — correct sources!)
-PATHWAY_CSV = f"{SCRATCH_DIR}/final_annotation/pathway_conservation_results.csv"
-IMMUNE_CSV = f"{HOME_DIR}/RESULTS/data/multi_species/immune_gene_evolution.csv"
+PATHWAY_CSV = os.environ.get("PATHWAY_CSV", f"{HOME_DIR}/RESULTS/tables/pathway_conservation_results.csv")
+IMMUNE_CSV = os.environ.get("IMMUNE_CSV", f"{HOME_DIR}/RESULTS/data/multi_species/immune_gene_evolution.csv")
 EVOLUTIONARY_BINS_CSV = f"{HOME_DIR}/RESULTS/data/multi_species/evolutionary_bins.csv"
 
-# Thresholds from manuscript
-THRESH_VERT = 0.9627
-THRESH_BILAT = 0.9751
+# Thresholds from refreshed empirical nulls
+THRESH_VERT = float(os.environ.get("THRESH_VERT", "0.9586894512176514"))
+THRESH_BILAT = float(os.environ.get("THRESH_BILAT", "0.974533200263977"))
 
 # Style
 sns.set_theme(style="whitegrid", font_scale=1.2)
@@ -255,10 +255,11 @@ def generate_fig1_panel_d():
     ax.set_xlim(0.85, 1.0)
     ax.set_ylim(0.85, 1.0)
     plt.tight_layout()
-    plt.savefig(f"{OUTPUT_DIR}/legacy_fig1_panel_d_phylo_space.png", dpi=300, bbox_inches='tight')
-    plt.savefig(f"{HOME_DIR}/legacy_fig1_panel_d_phylo_space.png", dpi=300, bbox_inches='tight')
+    if os.environ.get("WRITE_LEGACY_FIGURES", "0") == "1":
+        plt.savefig(f"{OUTPUT_DIR}/legacy_fig1_panel_d_phylo_space.png", dpi=300, bbox_inches='tight')
+        plt.savefig(f"{HOME_DIR}/legacy_fig1_panel_d_phylo_space.png", dpi=300, bbox_inches='tight')
+        print("  Saved legacy_fig1_panel_d_phylo_space.png")
     plt.close()
-    print("  Saved legacy_fig1_panel_d_phylo_space.png")
 
 
 # ===== FIGURE 2 =====

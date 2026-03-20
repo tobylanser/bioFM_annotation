@@ -32,34 +32,41 @@ def print_table(df):
 
 def parse_gtf_gff(filepath, is_gff3=False):
     """
-    Parses a GTF or GFF3 file and returns a dictionary mapping
-    chromosome -> list of (start, end) intervals for EXONS.
+    Parse a GTF/GFF file into strand-aware exon intervals.
+
+    The masked-zebrafish benchmark is defined at exon resolution, so we prefer
+    `exon` features and only fall back to `cds` if a file truly lacks exon
+    records. Keys are `(seqid, strand)` tuples to keep the overlap metric
+    strand-aware.
     """
     print(f"Parsing {filepath}...")
     exons = defaultdict(list)
-    
-    with open(filepath, 'r') as f:
+    cds = defaultdict(list)
+
+    with open(filepath, "r") as f:
         for line in f:
             if line.startswith("#"):
                 continue
             parts = line.strip().split("\t")
             if len(parts) < 8:
                 continue
-                
+
             seqid = normalize_seqid(parts[0])
+            strand = parts[6]
+            key = (seqid, strand)
             feature = parts[2].lower()
-            
-            # Focus on exons or CDS for precise structural matching
-            if feature in ["exon", "cds"]:
-                start = int(parts[3])
-                end = int(parts[4])
-                exons[seqid].append((start, end))
-                
-    # Sort the intervals for faster metric calculation
-    for chrom in exons:
-        exons[chrom].sort(key=lambda x: x[0])
-        
-    return exons
+            start = int(parts[3])
+            end = int(parts[4])
+
+            if feature == "exon":
+                exons[key].append((start, end))
+            elif feature == "cds":
+                cds[key].append((start, end))
+
+    intervals = exons if exons else cds
+    for key in intervals:
+        intervals[key].sort(key=lambda x: x[0])
+    return intervals
 
 def calculate_overlap_metrics(truth_dict, pred_dict, overlap_threshold=0.5):
     """
@@ -72,12 +79,12 @@ def calculate_overlap_metrics(truth_dict, pred_dict, overlap_threshold=0.5):
     matched_truth = 0
     matched_pred = 0
     
-    for chrom in truth_dict:
-        if chrom not in pred_dict:
+    for key in truth_dict:
+        if key not in pred_dict:
             continue
-            
-        t_intervals = truth_dict[chrom]
-        p_intervals = pred_dict[chrom]
+
+        t_intervals = truth_dict[key]
+        p_intervals = pred_dict[key]
         
         # Simple two-pointer approach for sorted intervals
         t_idx = 0

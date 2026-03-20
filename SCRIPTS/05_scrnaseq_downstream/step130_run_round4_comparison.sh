@@ -9,8 +9,15 @@
 #SBATCH --mem=64G
 #SBATCH --time=04:00:00
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "${SCRIPT_DIR}/../configs/lamprey_paths.sh"
+set -euo pipefail
+
+PROJECT_HOME_DEFAULT="/dartfs-hpc/rc/home/t/f007z2t/lamprey_annotation"
+if [ -f "${PROJECT_HOME_DEFAULT}/SCRIPTS/configs/lamprey_paths.sh" ]; then
+  source "${PROJECT_HOME_DEFAULT}/SCRIPTS/configs/lamprey_paths.sh"
+else
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  source "${SCRIPT_DIR}/../configs/lamprey_paths.sh"
+fi
 
 echo "=== Starting Round 4 Comparative Analysis ==="
 echo "Date: $(date)"

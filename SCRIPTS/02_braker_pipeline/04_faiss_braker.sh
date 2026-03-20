@@ -16,8 +16,19 @@ else
 fi
 source "${PROJECT_ROOT}/SCRIPTS/configs/lamprey_paths.sh"
 
-source ~/.bashrc
 SEMANTIC_ENV="${SEMANTIC_ENV:-esm2_env}"
+
+if [ -f "$HOME/.conda/etc/profile.d/conda.sh" ]; then
+    source "$HOME/.conda/etc/profile.d/conda.sh"
+elif [ -f "$HOME/miniconda3/etc/profile.d/conda.sh" ]; then
+    source "$HOME/miniconda3/etc/profile.d/conda.sh"
+elif [ -f "${MINICONDA_PROFILE}" ]; then
+    source "${MINICONDA_PROFILE}"
+else
+    echo "conda.sh not found" >&2
+    exit 1
+fi
+
 conda activate "${SEMANTIC_ENV}"
 
 python "${PROJECT_HOME}/SCRIPTS/02_braker_pipeline/04_annotate_braker_orthology.py"

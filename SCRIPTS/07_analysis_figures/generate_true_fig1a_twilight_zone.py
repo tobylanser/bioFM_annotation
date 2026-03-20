@@ -7,12 +7,14 @@ This demonstrates the strict twilight-zone subset: genes with measured
 DIAMOND hits below 30% sequence identity but >96% structural similarity.
 """
 
+import os
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import seaborn as sns
 import pandas as pd
 import numpy as np
+import re
 
 # Config
 SCRATCH_DIR = "/dartfs-hpc/scratch/f007z2t/lamprey_annotation"
@@ -21,15 +23,79 @@ OUTPUT_DIR = f"{HOME_DIR}/RESULTS/figures"
 
 # Input files
 DIAMOND_RESULTS = f"{HOME_DIR}/RESULTS/data/diamond/lamprey_vs_human_seqid_current.tsv"
-ENSEMBL_CSV = f"{SCRATCH_DIR}/final_annotation/ensembl_consensus_annotation.csv"
-EVO2_CSV = f"{SCRATCH_DIR}/final_annotation/evo2_consensus_annotation.csv"
+ENSEMBL_CSV = os.environ.get(
+    "ENSEMBL_CSV",
+    f"{SCRATCH_DIR}/final_annotation/ensembl_consensus_annotation.csv",
+)
+EVO2_CSV = os.environ.get(
+    "EVO2_CSV",
+    f"{SCRATCH_DIR}/final_annotation/evo2_consensus_annotation_cfgfix_20260316.csv",
+)
 
 # Thresholds
 TWILIGHT_ZONE = 30  # % sequence identity threshold
-STRUCT_THRESH = 0.96  # ESM-2 cosine similarity threshold
+STRUCT_THRESH = float(os.environ.get("THRESH_VERT", "0.9586894512176514"))
 
-# Highlight genes
-HIGHLIGHT_GENES = ['DTX3L', 'FAM200A', 'OPTN', 'KDM6B', 'IL12B', 'JAK2']
+# Preferred labels for the current strict twilight-zone subset. These come
+# from a manual scan of the 207 measurable low-identity cases in the refreshed
+# rescue cloud, favoring interpretable immune/developmental examples whose
+# humanized names remain stable even when the best-scoring vertebrate hit is
+# a shark or zebrafish accession.
+PREFERRED_HIGHLIGHTS = ['OPTN', 'KDM6B', 'TRIM14', 'JAK2', 'IL12B', 'NOG']
+
+
+def is_symbol_like(name):
+    """Keep labels to compact gene-like symbols rather than accessions."""
+    if pd.isna(name):
+        return False
+    name = str(name).strip()
+    if not name or name.startswith(('tr|', 'sp|', 'A0A', 'LOC')):
+        return False
+    return bool(re.match(r'^[A-Z0-9][A-Z0-9-]{1,14}$', name))
+
+
+def choose_label_text(row):
+    """Prefer a cleaned semantic human-hit symbol over accession-like names."""
+    human_hit = str(row.get('human_hit', '')).strip()
+    if is_symbol_like(human_hit):
+        return human_hit
+    final_name = str(row.get('final_name', '')).strip()
+    if is_symbol_like(final_name):
+        return final_name
+    return ''
+
+
+def select_highlight_genes(df, max_labels=6):
+    """Choose a small set of current rescue-cloud examples to annotate."""
+    rescue = df[(df['pident'] < TWILIGHT_ZONE) & (df['human_score'] > STRUCT_THRESH)].copy()
+    rescue['label_text'] = rescue.apply(choose_label_text, axis=1)
+    rescue = rescue[rescue['label_text'] != ''].copy()
+    rescue = rescue.sort_values(['human_score', 'pident', 'bitscore'], ascending=[False, True, False])
+    rescue = rescue.drop_duplicates(subset=['label_text'], keep='first')
+    if rescue.empty:
+        return []
+
+    selected = []
+    available = set(rescue['label_text'])
+    for gene in PREFERRED_HIGHLIGHTS:
+        if gene in available:
+            selected.append(gene)
+        if len(selected) >= max_labels:
+            return selected
+
+    # Prefer current readable symbols over large blocks of zinc-finger aliases.
+    fallback = rescue.copy()
+    fallback['label_penalty'] = fallback['label_text'].str.startswith(('ZNF', 'ZBTB')).astype(int)
+    fallback = fallback.sort_values(
+        ['label_penalty', 'human_score', 'pident', 'bitscore'],
+        ascending=[True, False, True, False],
+    )
+    for gene in fallback['label_text']:
+        if gene not in selected:
+            selected.append(gene)
+        if len(selected) >= max_labels:
+            break
+    return selected
 
 
 def load_diamond_results():
@@ -69,7 +135,7 @@ def load_esm2_scores():
     # Convert scores
     df['human_score'] = pd.to_numeric(df['human_score'], errors='coerce')
 
-    return df[['gene_id', 'final_name', 'human_score', 'source']]
+    return df[['gene_id', 'final_name', 'human_hit', 'human_score', 'source']]
 
 
 def main():
@@ -104,9 +170,11 @@ def main():
             return 'Moderate Conservation'
 
     df['category'] = df.apply(classify, axis=1)
+    df['label_text'] = df.apply(choose_label_text, axis=1)
 
-    # Mark highlighted genes
-    df['is_highlight'] = df['final_name'].isin(HIGHLIGHT_GENES)
+    # Mark highlighted genes using the current strict rescue subset.
+    highlight_genes = select_highlight_genes(df)
+    df['is_highlight'] = df['label_text'].isin(highlight_genes)
 
     # ── PLOT ──
     fig, ax = plt.subplots(figsize=(12, 10))
@@ -145,17 +213,19 @@ def main():
                    zorder=3)
 
     # Highlight specific genes (darker pastel burgundy)
-    highlight_df = df[df['is_highlight']].drop_duplicates(subset=['final_name'])
-    for _, gene in highlight_df.iterrows():
+    highlight_df = df[df['is_highlight']].drop_duplicates(subset=['label_text'])
+    label_offsets = [(10, 10), (12, -12), (-14, 12), (-14, -14), (14, 18), (-18, 16)]
+    for idx, (_, gene) in enumerate(highlight_df.iterrows()):
         ax.scatter(gene['pident'], gene['human_score'],
                   c='#B57281', s=200, alpha=0.95,  # Dusty rose
                   edgecolors='#333333', linewidths=2,
                   marker='*', zorder=10)
 
         # Label
-        ax.annotate(gene['final_name'],
+        dx, dy = label_offsets[idx % len(label_offsets)]
+        ax.annotate(gene['label_text'],
                    xy=(gene['pident'], gene['human_score']),
-                   xytext=(10, 10), textcoords='offset points',
+                   xytext=(dx, dy), textcoords='offset points',
                    fontsize=9, fontweight='bold',
                    bbox=dict(boxstyle='round,pad=0.4', fc='#B57281',  # Dusty rose
                             alpha=0.8, edgecolor='#333333', linewidth=1),
@@ -224,6 +294,10 @@ def main():
     print(f"  From Ensembl: {(rescue['source'] == 'Ensembl').sum():,}")
     print(f"  Mean sequence identity: {rescue['pident'].mean():.1f}%")
     print(f"  Mean structural similarity: {rescue['human_score'].mean():.4f}")
+    if highlight_genes:
+        print(f"  Labeled examples: {', '.join(highlight_genes)}")
+    else:
+        print("  Labeled examples: none selected")
 
     plt.close()
 

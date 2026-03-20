@@ -12,6 +12,7 @@ CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
 sys.path.insert(0, str(CONFIG_DIR))
 
 from paths import PROJECT_SCRATCH
+from display_names import choose_display_name
 
 # --- CONFIG ---
 SCRATCH_DIR = PROJECT_SCRATCH
@@ -26,7 +27,7 @@ BRAKER_EMB_DIR = SCRATCH_DIR / "esm2_results" / "braker_embeddings"
 OUTPUT_DIR = SCRATCH_DIR / "final_annotation"
 
 DIM = 1280
-THRESH_VERT = 0.9627
+THRESH_VERT = float(os.environ.get("THRESH_VERT", "0.9586894512176514"))
 THRESH_MED = 0.85
 AMBIG_MARGIN = 0.005
 
@@ -116,7 +117,7 @@ def main():
     with open(outfile, 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow([
-            "braker_id", "final_name", "source", "confidence",
+            "braker_id", "final_name", "source", "best_source_hit", "display_name_source", "confidence",
             "human_hit", "human_score",
             "zfish_hit", "zfish_score",
             "shark_hit", "shark_score",
@@ -136,28 +137,30 @@ def main():
             
             final_name = "Uncharacterized"
             source = "None"
+            best_source_hit = ""
+            display_name_source = "Fallback"
             confidence = "Low"
             
-            # CONSENSUS LOGIC (Updated Cutoffs from Manuscript)
-            # Bilaterian Floor = 0.9751 (Octopus)
-            # Vertebrate Floor = 0.9627 (Lamprey)
+            # Consensus logic using the refreshed empirical lamprey null.
             
             # 1. Best vertebrate match by score, not source order
             if best_score >= THRESH_VERT:
-                final_name = best_gene
+                final_name, display_name_source = choose_display_name(h_gene, best_gene)
                 source = best_source
+                best_source_hit = best_gene
                 if best_minus_second >= AMBIG_MARGIN:
                     confidence = "High"
                 else:
                     confidence = "Medium"
             # 3. Putative
             elif h_score >= THRESH_MED:
-                 final_name = h_gene
+                 final_name, display_name_source = choose_display_name(h_gene, h_gene)
                  source = "Human"
+                 best_source_hit = h_gene
                  confidence = "Medium"
                  
             writer.writerow([
-                b_name, final_name, source, confidence,
+                b_name, final_name, source, best_source_hit, display_name_source, confidence,
                 h_gene, h_score,
                 z_gene, z_score,
                 s_gene, s_score,

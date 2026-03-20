@@ -13,9 +13,11 @@ source "${SCRIPT_DIR}/../configs/lamprey_paths.sh"
 # Config
 SCRATCH_DIR="${PROJECT_SCRATCH}"
 CR_BIN="${CELLRANGER_BIN}"
+REF_NAME="${REF_NAME:-Lamprey_Ensembl_Plus_Evo2}"
+OUT_SUFFIX="${OUT_SUFFIX:-Ensembl_Plus_Evo2}"
 
 # Reference: v2 Structural (BRAKER + High-Confidence Evo2)
-REF_DIR="${SCRATCH_DIR}/cellranger_references/Lamprey_Ensembl_Plus_Evo2"
+REF_DIR="${REF_DIR:-${SCRATCH_DIR}/cellranger_references/${REF_NAME}}"
 
 # Output
 OUT_ROOT="${SCRATCH_DIR}/cellranger_counts"
@@ -41,7 +43,7 @@ if [ -z "$FASTQ_SUBDIR" ]; then
 fi
 
 # Output ID
-ID="${SAMPLE_PREFIX}_Ensembl_Plus_Evo2"
+ID="${SAMPLE_PREFIX}_${OUT_SUFFIX}"
 
 # Clean up previous run if exists
 if [ -d "$ID" ]; then

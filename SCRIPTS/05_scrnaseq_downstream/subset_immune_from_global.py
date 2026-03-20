@@ -11,11 +11,23 @@ warnings.filterwarnings("ignore")
 CONFIG_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "configs"))
 sys.path.insert(0, CONFIG_DIR)
 
+from pathlib import Path
+
 from paths import PROJECT_HOME, PROJECT_LAB
 
-BASE = str(PROJECT_LAB / "integration_global_2026-03-10")
+integration_dir = os.environ.get("INTEGRATION_DIR", "").strip()
+if integration_dir:
+    DEFAULT_BASE = Path(integration_dir)
+else:
+    candidates = sorted(PROJECT_LAB.glob("integration_global_*"))
+    if not candidates:
+        raise FileNotFoundError("No integration_global_* directories found under PROJECT_LAB")
+    DEFAULT_BASE = candidates[-1]
+
+BASE = str(DEFAULT_BASE)
 OUT = str(PROJECT_HOME / "RESULTS" / "data" / "round4_global_subsets")
 os.makedirs(OUT, exist_ok=True)
+RANDOM_SEED = 0
 
 UNION_H5AD = os.path.join(BASE, "union_global.h5ad")
 ENSEMBL_H5AD = os.path.join(BASE, "ensembl_global.h5ad")
@@ -38,11 +50,15 @@ def isolate_immune_robust(adata, label=""):
     sc.pp.highly_variable_genes(adata_immune, n_top_genes=2000, flavor='seurat')
     sc.tl.pca(adata_immune, svd_solver='arpack')
     sc.pp.neighbors(adata_immune, n_neighbors=15, n_pcs=30)
-    sc.tl.leiden(adata_immune, resolution=0.5)
+    sc.tl.leiden(adata_immune, resolution=0.5, random_state=RANDOM_SEED)
 
-    # RBC marker check using original IDs if available
-    if 'original_id' in adata_immune.var:
-        orig_names = adata_immune.var['original_id'].copy()
+    # RBC marker check using raw gene IDs if available.
+    if 'gene_ids' in adata_immune.var:
+        orig_names = adata_immune.var['gene_ids'].astype(str).copy()
+        current_names = adata_immune.var_names.copy()
+        adata_immune.var_names = orig_names
+    elif 'original_id' in adata_immune.var:
+        orig_names = adata_immune.var['original_id'].astype(str).copy()
         current_names = adata_immune.var_names.copy()
         adata_immune.var_names = orig_names
     else:
@@ -78,10 +94,10 @@ def isolate_immune_robust(adata, label=""):
         sc.pp.highly_variable_genes(adata_immune, n_top_genes=2000, flavor='seurat')
         sc.tl.pca(adata_immune, svd_solver='arpack')
         sc.pp.neighbors(adata_immune, n_neighbors=15, n_pcs=30)
-        sc.tl.umap(adata_immune, min_dist=0.3)
-        sc.tl.leiden(adata_immune, resolution=0.5)
+        sc.tl.umap(adata_immune, min_dist=0.3, random_state=RANDOM_SEED)
+        sc.tl.leiden(adata_immune, resolution=0.5, random_state=RANDOM_SEED)
     else:
-        sc.tl.umap(adata_immune, min_dist=0.3)
+        sc.tl.umap(adata_immune, min_dist=0.3, random_state=RANDOM_SEED)
 
     return adata_immune, rbc_cluster
 
