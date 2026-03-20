@@ -5,7 +5,7 @@
 #SBATCH --account=free
 #SBATCH --partition=gpuq
 #SBATCH --gres=gpu:1
-#SBATCH --array=0-7
+#SBATCH --array=0-7%2
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=64G
 #SBATCH --time=48:00:00
