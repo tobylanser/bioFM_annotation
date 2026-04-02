@@ -4,31 +4,41 @@
 \usepackage{amsmath,amssymb}
 \usepackage{textcomp}
 \usepackage{float}
+\usepackage{placeins}
 \usepackage{booktabs}
 \usepackage{pdfpages}
 \usepackage{tikz}
+\usepackage{ragged2e}
 \usetikzlibrary{arrows.meta,positioning}
 
 \raggedbottom
 \vbadness=10000
 \hbadness=10000
 \hypersetup{hypertexnames=false}
+\AtBeginDocument{\RaggedRight}
 \newif\ifappendSupplement
 \appendSupplementfalse
+\newcommand{\vlra}{VLRA\textsuperscript{+}}
+\newcommand{\vlrb}{VLRB\textsuperscript{+}}
+\newcommand{\figOnePairHeight}{0.205\textheight}
+\newcommand{\figTwoPairHeight}{0.255\textheight}
+\newcommand{\figFourTripHeight}{0.215\textheight}
+\newcommand{\figFivePairHeight}{0.205\textheight}
+\newcommand{\figThreePairHeight}{0.205\textheight}
 % Uncomment for internal review builds:
 % \appendSupplementtrue
 
 \begin{document}
 
-\title[Semantic Rescue in Divergent Genomes]{Hybrid structural discovery and semantic rescue illuminate annotation blind spots in evolutionarily divergent genomes}
+\title[Biological Foundation Models in Divergent Genomes]{Biological foundation models illuminate annotation blind spots in evolutionarily divergent genomes}
 
-\author[1]{\fnm{Toby B.} \sur{Lanser}}
+\author*[1]{\fnm{Toby B.} \sur{Lanser}}
 \author[3,4,5]{\fnm{Sydney K.} \sur{Caldwell}}
 \author[3,4,5]{\fnm{Gaspar A.} \sur{Pacheco}}
 \author[3,4,5]{\fnm{Jessica W.} \sur{Chen}}
 \author[3,4,5]{\fnm{Shahab} \sur{Saghaei}}
 \author[3,4,5]{\fnm{Duane R.} \sur{Wesemann}}
-\author[1,2]{\fnm{H. Robert} \sur{Frost}}
+\author*[1,2]{\fnm{H. Robert} \sur{Frost}}
 
 \affil[1]{\orgdiv{Program in Quantitative Biomedical Sciences, Geisel School of Medicine}, \orgname{Dartmouth College}, \orgaddress{\city{Hanover}, \state{NH}, \postcode{03755}, \country{USA}}}
 \affil[2]{\orgdiv{Department of Biomedical Data Science}, \orgname{Dartmouth College}, \orgaddress{\city{Hanover}, \state{NH}, \postcode{03755}, \country{USA}}}
@@ -36,30 +46,30 @@
 \affil[4]{\orgname{Broad Institute of MIT and Harvard}, \orgaddress{\city{Cambridge}, \state{MA}, \postcode{02139}, \country{USA}}}
 \affil[5]{\orgname{Ragon Institute of MGH, MIT, and Harvard}, \orgaddress{\city{Cambridge}, \state{MA}, \postcode{02139}, \country{USA}}}
 
-\abstract{Recent sequence-only structural annotators have improved gene discovery in non-model genomes, but functional annotation remains limited when deep evolutionary divergence erodes primary-sequence similarity. We present a hybrid framework that couples syntactic gene discovery to semantic identity assignment by combining Evo2-based \textit{ab initio} predictions with protein language model embeddings. Applied to the sea lamprey, the framework assigns high- or medium-confidence identities to 73,485 Evo2-derived translated protein models, including 35,395 high-confidence calls, and expands the deduplicated structural annotation catalog to 31,286 genes, including 20,871 loci absent from the Ensembl baseline. A joint alignment--structure classification identifies 21,391 loci with strong embedding-based structural support that are not confidently recoverable by alignment alone, including 21,184 loci with no detectable human sequence match and 207 loci with only low-confidence human matches in the classical 20--30\% identity twilight zone. For single-cell RNA sequencing, a stricter UTR-aware Ensembl+Evo2 reference is used to improve interpretation of lamprey immune populations and resolve four immune states: VLRA-associated T-like and VLRB-associated B-like lymphoid programs, together with oxidative iron-handling and iron-associated lymphoid states enriched for ferritin-, complement-, and stress-linked markers. These results show that structural discovery becomes most useful in divergent genomes when it is paired with a semantic rescue layer that recovers gene identity beyond alignment and improves downstream biological interpretation.}
+\abstract{Chromosome-scale assemblies are increasingly available for non-model organisms, but functional annotation remains limited when deep evolutionary divergence erodes primary amino-acid sequence identity even though protein structural similarity can remain conserved. We present a hybrid annotation framework that decouples gene-model discovery from homolog assignment by combining Evo2-based \textit{ab initio} prediction of exon--intron structures with ESM-2 protein-embedding-based semantic assignment. Applied to the sea lamprey, the framework assigns high- or medium-confidence cross-species labels to 73,485 Evo2-derived translated protein models, including 35,395 high-confidence calls, and expands the deduplicated structural catalog to 31,286 loci, including 20,871 additions absent from the Ensembl baseline. A joint alignment--structure classification identifies 21,391 structurally supported catalog loci that a fixed human DIAMOND protein search does not confidently assign on its own, including 21,184 loci with no detectable human protein-sequence match and 207 loci with only low-confidence matches in the classical 20--30\% amino-acid-identity twilight zone. These rescue-space totals describe catalog loci rather than validated one-to-one human-absent genes. For single-cell RNA sequencing, a stricter UTR-aware Ensembl+Evo2 reference improves interpretation of the lamprey immune compartment relative to the Ensembl baseline and resolves four immune states: \vlra{}-associated T-like and \vlrb{}-associated B-like adaptive programs together with oxidative iron-handling and iron-associated VLR-linked states. These results show that structural protein signal often persists after pairwise comparison of translated proteins weakens, and that a semantic rescue layer can carry that signal into downstream biological interpretation.}
 
 \keywords{genome annotation, foundation models, sea lamprey, single-cell RNA-seq, protein language models}
 
 \maketitle
 \section{Introduction}
 
-Current genome annotation relies on ``transitive annotation'' --- mapping genes from model organisms via pairwise sequence alignment \citep{buchfink2015diamond,yates2020ensembl}. At evolutionary distances $>$500\,Myr, protein identity often falls into the classical 20--30\% sequence-similarity ``twilight zone,'' where pairwise alignments retain only weak residual signal and become difficult to distinguish from background similarity \citep{rost1999twilight}. In that regime, alignment-based transfer workflows remain dependent on detectable primary-sequence conservation, so homolog recovery becomes increasingly incomplete as substitutions, insertions, deletions, and domain remodeling accumulate \citep{buchfink2015diamond,yates2020ensembl}. As a result, failure to recover a convincing sequence match in a deeply divergent genome does not imply absence of a bona fide protein-coding gene; instead, many loci remain labeled as ``hypothetical'' or ``orphan,'' limiting biological interpretation \citep{tautz2014orphan,vakirlis2020sobs}.
+Current genome annotation relies on ``transitive annotation,'' which transfers gene names and functions from model organisms to a new genome through pairwise protein-sequence alignment \citep{buchfink2015diamond,yates2020ensembl}. At evolutionary distances beyond 500 million years (Myr), amino-acid identity in the primary sequence, the linear order of residues in a protein, often falls into the classical 20--30\% sequence-similarity ``twilight zone,'' where pairwise alignments retain only weak residual signal and become difficult to distinguish from background similarity \citep{rost1999twilight,iovino2024peba}. In that regime, alignment-based transfer workflows still depend on detectable amino-acid conservation, so homolog recovery becomes increasingly incomplete as substitutions, insertions, deletions, and domain remodeling accumulate \citep{buchfink2015diamond,yates2020ensembl}. As a result, failure to recover a convincing protein-sequence match in a deeply divergent genome does not imply absence of a bona fide protein-coding gene; instead, many loci remain labeled as ``hypothetical'' or ``orphan,'' limiting biological interpretation \citep{tautz2014orphan,vakirlis2020sobs}. Here, we distinguish taxonomically restricted genes from annotation orphans, which lack a detectable homolog under the search strategy at hand.
 
-Recent sequence-only annotation models such as ANNEVO show that gene structures can increasingly be inferred directly from genomic sequence without external evidence \citep{zhang2026annevo}. That progress shifts the frontier for structural annotation, but it does not remove the central problem addressed here: in deeply divergent genomes, accurate exon--intron structure alone does not identify what a predicted locus is, place it in comparative evolutionary space, or establish whether it improves downstream biological interpretation. The question in this study is therefore not simply whether a sequence-only model can propose gene structures, but whether predicted loci can be assigned credible biological identity once alignment ceases to be informative.
+Recent sequence-only annotation models such as ANNEVO show that gene structures can increasingly be inferred directly from genomic sequence without external evidence \citep{zhang2026annevo}. In highly divergent genomes, however, accurate exon--intron structure still leaves the main comparative problem unsolved. Put directly, once pairwise alignment among translated proteins stops being informative, how do we assign plausible cross-species labels to newly predicted loci and determine whether those labels improve downstream interpretation? The problem becomes sharpest in two settings: complete alignment loss and weak residual similarity in the classical twilight zone.
 
-We address this bottleneck by decoupling gene discovery from gene identity using two classes of foundation models. First, \textbf{syntactic discovery} via Evo2 predicts gene structure from DNA syntax alone --- splice sites, codon usage, promoter motifs --- without requiring homology or transcriptomic evidence \citep{brixi2026evo2,stanke2006augustus,bruna2021braker2}. Second, \textbf{semantic assignment} via ESM-2 protein embeddings performs orthology as a vector-search problem rather than string matching, leveraging the greater conservation of 3D protein structure relative to primary sequence \citep{lin2023esm,illergard2009structure}. The resulting framework is therefore aimed not only at proposing gene models, but at recovering biological identity for predicted loci that lie beyond the practical reach of alignment alone and making those loci usable for downstream comparative and single-cell analyses.
+We address this bottleneck by decoupling gene-model discovery from homolog assignment using two classes of foundation models. First, \textbf{syntactic discovery} via Evo2 predicts exon--intron structures and coding coordinates from DNA syntax alone --- splice sites, codon usage, promoter motifs --- without requiring homology or transcriptomic evidence \citep{brixi2026evo2,stanke2006augustus,bruna2021braker2}. Second, \textbf{semantic assignment} via ESM-2 protein embeddings performs orthology, the placement of a predicted gene into a cross-species homologous family descended from a shared ancestral gene, as a vector-search problem rather than string matching, leveraging the greater conservation of 3D protein structure relative to primary amino-acid sequence \citep{lin2023esm,illergard2009structure}. We do not treat embeddings as a replacement for pairwise alignment of translated protein sequences when that alignment is strong. We use them after pairwise alignment of translated protein sequences weakens, because fold-level protein similarity can persist after amino-acid identity drops into the twilight zone. The resulting framework is therefore aimed not only at proposing gene models, but at recovering homolog assignments for predicted loci that lie beyond the practical reach of pairwise protein-sequence alignment alone and making those loci usable for downstream comparative and single-cell analyses.
 
-We validate this framework on the sea lamprey (\textit{Petromyzon marinus}), an early-diverging jawless vertebrate separated from jawed vertebrates by approximately 550 million years of evolution and with a highly repetitive genome, making it a demanding test case for annotation \citep{smith2013lamprey,flynn2020repeatmodeler2}. Within the comparative design used here, lamprey represents the cyclostome lineage, elephant shark a cartilaginous-fish gnathostome, zebrafish a teleost, human a mammal, and octopus a bilaterian outgroup. The resulting deep annotation rescues key immune and developmental genes, defines a vertebrate innovation set, and provides an improved single-cell reference that clarifies previously uninterpretable immune cell states \citep{pancer2004lamprey,zheng2017massively}.
+We validate this framework on the sea lamprey (\textit{Petromyzon marinus}), an early-diverging jawless vertebrate separated from jawed vertebrates by about 550 Myr and with a highly repetitive genome, making it a useful test case for annotation \citep{smith2013lamprey,flynn2020repeatmodeler2}. In the comparative panel used here, lamprey anchors the cyclostome branch; elephant shark, zebrafish, and human span cartilaginous, teleost, and mammalian gnathostomes; octopus serves as the bilaterian outgroup. The resulting deep annotation rescues key immune and developmental genes, defines a vertebrate innovation set, and provides an improved single-cell reference that clarifies previously uninterpretable immune cell states \citep{pancer2004lamprey,zheng2017massively}.
 
 \section{Methods}
 
 \subsection{Data sources}
-Primary inputs were the sea lamprey (\textit{Petromyzon marinus}) genome assembly and Ensembl annotation backbone, Evo2 \textit{ab initio} gene predictions, and reference proteomes from human (\textit{Homo sapiens}), zebrafish (\textit{Danio rerio}), elephant shark (\textit{Callorhinchus milii}), and octopus (\textit{Octopus sinensis}) for orthology assignment. The single-cell dataset comprised sea lamprey whole-blood 10x Genomics Chromium single-cell RNA sequencing (scRNA-seq) profiles from two control samples (WL-1 and WL-2) used for downstream reference evaluation. The lamprey baseline annotation was anchored to Ensembl release 110 on assembly \texttt{Pmarinus\_7.0}; Supplementary Methods lists the exact source files, versions, and preprocessing steps for each dataset.
+Primary inputs were the larval sea lamprey (\textit{Petromyzon marinus}) genome assembly and Ensembl annotation backbone, Evo2 \textit{ab initio} gene predictions, and reference proteomes from human (\textit{Homo sapiens}), zebrafish (\textit{Danio rerio}), elephant shark (\textit{Callorhinchus milii}), and octopus (\textit{Octopus sinensis}) for orthology assignment. The single-cell dataset comprised sea lamprey whole-blood 10x Genomics Chromium single-cell RNA sequencing (scRNA-seq) profiles from two PBS-injected control samples used for downstream reference evaluation. Whole-blood cells were collected from larval lamprey, enriched for live DAPI-negative cells by flow sorting, and sequenced on the Chromium GEM-X Single Cell 5$'$ v3 platform; Supplementary Methods S5 gives the experimental protocol, library construction, and Cell Ranger preprocessing. The lamprey baseline annotation was anchored to Ensembl release 110 on the larval assembly \texttt{Pmarinus\_7.0}; Supplementary Methods lists the exact source files, versions, and preprocessing steps for each dataset.
 
 \subsection{Annotation and structural orthology pipeline}
-The annotation pipeline proceeded in three phases: (1) \textbf{syntactic gene discovery}, in which gene boundaries were predicted using evidence-based HMMs (BRAKER2) together with \textit{ab initio} genomic language model inference from Evo2 on both strands \citep{brixi2026evo2,bruna2021braker2,stanke2006augustus}; (2) \textbf{semantic orthology assignment}, in which predicted proteins underwent 3-frame translation correction, were embedded via ESM-2 ($N=19{,}850$ human + $N=73{,}585$ lamprey proteins) into a 1,280-dimensional structural space, and were matched to the human, zebrafish, elephant shark, and octopus reference proteomes using FAISS \citep{lin2023esm,faiss2017}; and (3) \textbf{evolutionary stratification}, in which genes were binned into phylogenetic cohorts using cosine similarity between embedding vectors. The reference panel spans mammalian, teleost, and cartilaginous-fish gnathostome diversity while retaining octopus as a bilaterian outgroup. Throughout the manuscript, $S$ denotes this embedding-based cosine similarity statistic, with larger values indicating greater structural similarity in ESM-2 space. Empirical thresholds were derived from refreshed null distributions (vertebrate: $S \ge 0.9587$; bilaterian: $S \ge 0.9745$; see Supplementary Methods for full details).
+We ran the annotation pipeline in three phases. First, gene boundaries were predicted using evidence-based HMMs (BRAKER2) together with \textit{ab initio} genomic language model inference from Evo2 on both strands \citep{brixi2026evo2,bruna2021braker2,stanke2006augustus}. Second, predicted proteins underwent ORF-aware translation correction in a Biopython-based workflow, were embedded via ESM-2 ($N=19{,}850$ human + $N=73{,}585$ lamprey proteins) into a 1,280-dimensional structural space, and were matched to the human, zebrafish, elephant shark, and octopus reference proteomes using FAISS \citep{cock2009biopython,lin2023esm,faiss2017}. Third, genes were binned into phylogenetic cohorts using cosine similarity between embedding vectors. The reference panel spans mammalian, teleost, and cartilaginous-fish gnathostome diversity while retaining octopus as a bilaterian outgroup. Throughout the manuscript, $S$ denotes this embedding-based cosine similarity statistic, with larger values indicating greater structural similarity in ESM-2 space. Empirical thresholds were derived from empirical null distributions (vertebrate: $S \ge 0.9587$; bilaterian: $S \ge 0.9745$; see Supplementary Methods for full details).
 
-For the Ensembl+Evo2 consensus annotation, loci were collapsed into named ortholog groups using the final cross-species assignment fields carried through the pipeline: \texttt{human\_hit} records the primary human orthology call from the embedding-search workflow, and \texttt{final\_name} stores the resolved display label when manual or rule-based reconciliation was needed.
+For the Ensembl+Evo2 consensus annotation, loci were collapsed into named ortholog groups using the final cross-species assignment fields carried through the pipeline. The \texttt{human\_hit} field records the primary human orthology call from the embedding-search workflow, and \texttt{final\_name} stores the resolved display label when manual or rule-based reconciliation was needed.
 
 To project ortholog groups into phylogenetic structural space, each group was summarized by its cosine similarity to the octopus outgroup and to the three vertebrate anchors (elephant shark, zebrafish, and human). The octopus branch-shift statistic used in the transcription-factor analysis was defined as mean vertebrate similarity minus octopus similarity for a given ortholog group or family.
 
@@ -69,234 +79,288 @@ Pathway enrichment was performed with \texttt{cameraPR} (limma) using Reactome g
 To assess regulatory remodeling without inflating broad Gene Ontology categories, we performed a separate genome-wide transcription factor analysis using the curated Lambert/Weirauch human TF census \citep{lambert2018tfatlas}. TF symbols were mapped onto the Ensembl+Evo2 consensus orthology calls through \texttt{human\_hit} and, when needed, \texttt{final\_name}; family-level summaries were then computed from vertebrate mean similarity and the Octopus branch-shift statistic, defined here as mean vertebrate cosine similarity minus Octopus cosine similarity for the same ortholog group (Supplementary Methods S7).
 
 \subsection{scRNA-seq reference construction and rescue-space classification}
-A critical design decision was the construction of the scRNA-seq reference. Because 10x scRNA-seq relies on 3\textasciiacute{}-biased poly(A) capture, reads accumulate predominantly in terminal exons and untranslated regions rather than uniformly across coding sequence. References built from \emph{ab initio} models therefore perform poorly when they predict only CDS coordinates: many captured reads fall outside annotated transcript boundaries, causing reads to be lost or misassigned to overlapping models \citep{zheng2017massively}. Throughout the manuscript we therefore distinguish between two outputs: a broad \textbf{structural catalog} used for evolutionary and orthology analyses (31,286 genes after deduplication by symbol) and a stricter \textbf{UTR-aware scRNA reference} used for quantification. The latter was anchored to Ensembl's UTR-annotated gene set ($N=13{,}114$) and supplemented only with non-overlapping Evo2 predictions that passed a stricter scRNA-specific filter ($S \ge 0.99$; $N=17{,}244$), yielding a refreshed versioned scRNA-seq reference of 30,358 genes \citep{yates2020ensembl}.
+scRNA-seq reference design matters here because 10x reads pile up in terminal exons and untranslated regions rather than across the full coding sequence. Pure \emph{ab initio} models miss many of those captured regions when they predict only CDS coordinates, so reads fall outside annotated transcript boundaries and drift toward overlapping models \citep{zheng2017massively}. We keep two outputs throughout the manuscript. A broad \textbf{structural catalog} supports evolutionary and orthology analyses (31,286 deduplicated catalog loci, not 31,286 experimentally validated distinct genes), while a stricter \textbf{UTR-aware single-cell RNA-seq (scRNA-seq) reference} supports quantification. The scRNA reference starts from Ensembl's UTR-annotated gene set ($N=13{,}114$) and adds only non-overlapping Evo2 predictions that pass a stricter scRNA-specific filter ($S \ge 0.99$; $N=17{,}244$), yielding a 30,358-gene reference \citep{yates2020ensembl}.
 
-For the immune-subset marker analysis, marker genes were ranked by Wilcoxon differential expression across Leiden clusters and the top 25 markers per cluster were classified by annotation provenance (named Ensembl baseline, rescued ortholog call, anonymous Ensembl ID, or novel Evo2 model). We refer to the fraction of top markers assigned through rescued orthology as the \textbf{rescued-marker burden}. In parallel, we defined candidate hand-curated functional modules for T-like identity, B-like identity, iron handling, complement/innate signaling, and stress response, then retained the modules with adequate marker support for the compact cluster-level summary shown in the main figures. In the refreshed immune analysis, that resolved summary retained all five of those modules. Module scores were computed in single cells with Scanpy's gene-set scoring and summarized at the cluster level as a compact functional readout \citep{wolf2018scanpy}.
+For the immune-subset marker analysis, marker genes were ranked by Wilcoxon differential expression across Leiden clusters and the top 25 markers per cluster were classified by annotation provenance (named Ensembl baseline, rescued ortholog call, anonymous Ensembl ID, or novel Evo2 model). We refer to the fraction of top markers assigned through rescued orthology as the \textbf{rescued-marker burden}. In parallel, we defined five hand-curated functional modules spanning T-like identity, B-like identity, iron handling, complement/innate signaling, and stress response, and summarized them at the cluster level with Scanpy gene-set scores \citep{wolf2018scanpy}.
 
-We also constructed a canonical alignment--structure classification on the 31,286-gene structural catalog. Loci with strong structural support ($S > 0.96$), where $S$ is the embedding-based cosine similarity to the best matched reference protein, were partitioned into \textbf{alignment-supported} ($\ge 30\%$ identity to human), \textbf{low-confidence human match} ($<30\%$ identity, corresponding to the classical 20--30\% twilight zone), and \textbf{no detectable human sequence match} (no measurable human hit under our sequence-search settings). This classification yielded both a measurable-hit subset for direct sequence-identity analysis and a broader rescue-space estimate that included all loci meeting the structural criterion regardless of whether alignment returned a weak hit or no hit at all (Supplementary Methods S3).
+We also constructed a canonical alignment--structure classification on the 31,286-locus structural catalog. Loci with strong structural support ($S \ge 0.9587$), where $S$ is the embedding-based cosine similarity to the best matched reference protein, were partitioned into \textbf{alignment-supported} ($\ge 30\%$ amino-acid identity to the best matched human protein), \textbf{low-confidence human match} ($<30\%$ amino-acid identity, corresponding to the classical 20--30\% twilight zone), and \textbf{no detectable human protein-sequence match} (no measurable human protein hit under our sequence-search settings). This classification yielded both a measurable-hit subset for direct amino-acid-identity analysis and a broader rescue-space estimate that included all loci meeting the structural criterion regardless of whether protein-sequence alignment returned a weak hit or no hit at all. These rescue-space totals quantify how often the structural catalog escapes a fixed human protein search; they are not meant to imply the same number of biologically distinct human-absent lamprey genes (Supplementary Methods S3).
+
+\subsection{Animal care}
+\textit{Petromyzon marinus} larvae (9.5--10\,cm, 0.85--1.0\,g) were obtained from the U.S.\ Geological Survey (USGS) Hammond Bay Biological Station, Michigan, and housed in temperature-controlled tanks with aerated filtered water at 17--21\,\textdegree C, pH\,7.5--8.3. All animal procedures were approved by the Brigham and Women's Hospital Institutional Animal Care and Use Committee (IACUC) under protocol 2023N000131.
+
+\subsection{Cell preparation}
+Larval \textit{P.~marinus} were euthanized in tricaine methanesulfonate buffered in Tris-HCl (pH\,8.0) until unresponsive to tail pinch. Blood was collected from the tail vein after decapitation, centrifuged at 300\,$\times$\,g for 5\,min, and resuspended in 1\,mL RBC lysis buffer (Invitrogen, cat.\,no.\,00-4333-57). After 5\,min at room temperature, cells were pelleted, washed with 1\,mL of 0.67$\times$ PBS + 1\% FBS (L-FACS buffer), filtered through 40\,\textmu m mesh, and re-pelleted. Cells were stained for 20\,min on ice with 2.5\,\textmu g/mL DAPI in L-FACS buffer, washed, and resuspended in 200\,\textmu L L-FACS buffer. DAPI-negative live cells were sorted on a FACSAria Phusion (85\,\textmu m nozzle) into 500\,\textmu L ice-cold 0.67$\times$ PBS + 2\% FBS.
+
+\subsection{Single-cell library construction and sequencing}
+Sorted cells were pelleted at 300\,$\times$\,g for 5\,min and counted by AO/PI (Invitrogen, cat.\,no.\,A49905). Cell density was adjusted to 1,500\,cells/\textmu L and loaded onto chips targeting 15,000 cells per animal using the 10x Genomics Chromium GEM-X Single Cell 5$'$ v3 Gene Expression platform. cDNA and library preparation followed manufacturer protocol CG000733 (RevA). Gene expression libraries were sequenced on an Illumina NextSeq2000 with a XLEAP-SBS P4 flow cell in a 28-10-10-90 configuration targeting 10,000 read pairs/cell; 2\% PhiX was spiked in as a loading control.
+
+\subsection{Custom reference genome construction}
+For the initial 10x Genomics scRNA-seq preprocessing of \textit{P.~marinus}, we constructed a custom reference transcriptome from the Pmarinus\_7.0 genome assembly and the matching Ensembl release~112 annotation. Because a primary assembly was not available, we used the top-level genome FASTA (\texttt{.dna.toplevel.fa}). We pre-filtered the annotation GTF to protein-coding genes with \texttt{cellranger mkgtf} (Cell Ranger v8.0.1; 10x Genomics) and built the reference with \texttt{cellranger mkref}. This initial counting reference was distinct from the later UTR-aware Ensembl+Evo2 reprocessing reference described above.
+
+\subsection{scRNA-seq data processing}
+Raw BCL files were demultiplexed into FASTQ format using \texttt{cellranger mkfastq} with one mismatch permitted during index demultiplexing. Reads were aligned, filtered, barcoded, and UMI-quantified against the custom \textit{P.~marinus} reference using \texttt{cellranger count} with default parameters.
 
 \subsection{Benchmarking on a degraded zebrafish genome}
 For robustness benchmarking, we also analyzed a zebrafish (\textit{Danio rerio}) genome in which repetitive elements were aggressively hard-masked to simulate the fragmentation seen in lamprey. We first compared BRAKER2 and Evo2 \textit{de novo} on the degraded genome at raw exon resolution, then evaluated a rescue benchmark in which structurally filtered Evo2 additions were merged onto a reduced Ensembl backbone after withholding 10\% of protein-coding genes. Supplementary Methods gives the exact masking, withholding, and filtering settings.
 
+
 \section{Results}
 
-\subsection{Structural discovery and functional rescue}
-Our rescue pipeline uncovered a broad class of genes that are well supported in embedding space but not confidently recoverable by alignment alone. On the 31,286-gene structural catalog, 21,391 loci fall into this broader rescue space at the refreshed vertebrate floor ($S \ge 0.9587$), where $S$ measures embedding-based similarity to the best reference match: 21,184 have no detectable human sequence match under our search settings, while 207 fall into a strict low-confidence human-match subset with measurable sequence identity below 30\%. Fig.~\ref{fig:figure1_rescue}C visualizes this stricter lower bound, while representative loci from the no-match and low-confidence-match subsets are listed in Supplementary Tables~S2A--S2B. In the refreshed figure, labels are drawn from the humanized semantic display namespace rather than raw accession-style headers, and representative measurable low-identity examples include \textit{OPTN} ($S=0.9947$, $26.4\%$ identity), \textit{KDM6B} ($S=0.9898$, $27.3\%$ identity), \textit{TRIM14} ($S=0.9868$, $25.9\%$ identity), \textit{JAK2} ($S=0.9854$, $28.4\%$ identity), \textit{IL12B} ($S=0.9848$, $29.9\%$ identity), and \textit{NOG} ($S=0.9837$, $27.6\%$ identity). Together, these results show that structural embeddings recover homologous relationships across deep evolutionary divergence both when alignment returns only a weak hit and when alignment fails entirely.
+\subsection{Workflow overview and robustness validation on a hard-masked zebrafish genome}
+A hybrid discovery-and-assignment workflow carries predicted loci into rescue-space, pathway, transcription-factor, and single-cell analyses (Fig.~\ref{fig:overview_validation}A). We stress-tested that workflow on a hard-masked zebrafish genome, where repeat masking removes much of the native exon signal and creates a degraded annotation substrate before we interpret lamprey-specific biology. Raw caller behavior and rescue-stage utility separate cleanly in this benchmark. At raw exon resolution, sensitivity denotes the fraction of Ensembl truth exons overlapped on the correct strand by at least one predicted exon, precision denotes the fraction of predicted exons that overlap a truth exon on the correct strand, and F1 is the harmonic mean of the two. Under that definition, BRAKER2 retained partial structural recovery on the hard-masked genome (sensitivity $= 0.441$, precision $= 0.608$, F1 $= 0.511$), whereas raw Evo2 exon calls remained noisy and low precision (sensitivity $= 0.024$, precision $= 0.020$, F1 $= 0.022$), so the raw exon benchmark favors BRAKER2 as the caller on the degraded genome (Fig.~\ref{fig:overview_validation}B). Evo2 contributes later as a filtered rescue layer rather than as a stronger raw exon caller. Withheld-gene rescue recall drops quickly as the structural threshold and minimum-length filters tighten (Fig.~\ref{fig:overview_validation}C). The full precision--recall tradeoff across the same settings, including the permissive regime ($S \ge 0.95$, protein length $\ge 30$ aa) that recovers more withheld genes but admits many weak additions, is shown separately (Supplementary Fig.~S2). Under the strict benchmark setting ($S \ge 0.9745$, protein length $\ge 100$ aa), the merge contributed 413 non-overlapping additions and rescued 23 withheld genes, increasing full-truth gene coverage from 0.9002 to 0.9011 under severe masking (Supplementary Fig.~S1). This zebrafish analysis serves as a lower-bound stress test rather than a direct estimate of lamprey performance. It does not support Evo2 as a stand-alone vertebrate annotator on hard-masked assemblies. Within this benchmark, Evo2 is most useful as a rescue layer added onto a transcript-guided backbone when the task is to recover alignment-dark genes cautiously.
 
 \begin{figure}[htbp]
     \centering
-    \begin{tikzpicture}[
-        node distance=3.5mm and 4mm,
-        font=\footnotesize,
-        stage/.style={
-            draw,
-            rounded corners=2pt,
-            align=center,
-            line width=0.5pt,
-            minimum width=0.285\textwidth,
-            minimum height=7mm,
-            inner sep=2.5pt,
-            fill=black!6
-        },
-        box/.style={
-            draw,
-            rounded corners=2pt,
-            align=center,
-            line width=0.4pt,
-            text width=0.24\textwidth,
-            minimum height=6.5mm,
-            inner sep=2.5pt,
-            fill=white
-        },
-        arrow/.style={-{Latex[length=2.0mm,width=1.4mm]}, line width=0.6pt}
-    ]
-    \node[stage] (s1) {\textsc{1. Syntactic Discovery}};
-    \node[stage, right=of s1] (s2) {\textsc{2. Semantic Assignment}};
-    \node[stage, right=of s2] (s3) {\textsc{3. Downstream Outputs}};
+    \begin{minipage}[t]{0.74\textwidth}
+        \centering
+        \resizebox{\linewidth}{!}{%
+        \begin{tikzpicture}[
+            node distance=3.5mm and 4mm,
+            font=\small,
+            stage/.style={
+                draw,
+                rounded corners=2pt,
+                align=center,
+                line width=0.5pt,
+                minimum width=0.285\textwidth,
+                minimum height=7mm,
+                inner sep=2.5pt,
+                fill=black!6
+            },
+            box/.style={
+                draw,
+                rounded corners=2pt,
+                align=center,
+                line width=0.4pt,
+                text width=0.24\textwidth,
+                minimum height=6.5mm,
+                inner sep=2.5pt,
+                fill=white
+            },
+            arrow/.style={-{Latex[length=2.0mm,width=1.4mm]}, line width=0.6pt}
+        ]
+        \node[stage] (s1) {\textsc{1. Syntactic Discovery}};
+        \node[stage, right=of s1] (s2) {\textsc{2. Semantic Assignment}};
+        \node[stage, right=of s2] (s3) {\textsc{3. Downstream Outputs}};
 
-    \node[box, below=of s1] (g1) {Genome assembly\\and Ensembl backbone};
-    \node[box, below=of g1] (g2) {BRAKER2 and Evo2\\gene prediction};
-    \node[box, below=of g2] (g3) {Protein-coding loci\\and translated proteins};
+        \node[box, below=of s1] (g1) {Genome assembly\\and Ensembl backbone};
+        \node[box, below=of g1] (g2) {BRAKER2 and Evo2\\gene prediction};
+        \node[box, below=of g2] (g3) {Protein-coding loci\\and translated proteins};
 
-    \node[box, below=of s2] (a1) {Translation\\correction};
-    \node[box, below=of a1] (a2) {ESM-2 protein\\embeddings};
-    \node[box, below=of a2] (a3) {FAISS search against\\human and multi-species references};
+        \node[box, below=of s2] (a1) {Translation\\correction};
+        \node[box, below=of a1] (a2) {ESM-2 protein\\embeddings};
+        \node[box, below=of a2] (a3) {FAISS search against\\human and multi-species references};
 
-    \node[box, below=of s3] (o1) {Structural catalog\\and named ortholog groups};
-    \node[box, below=of o1] (o2) {Rescue classes\\and innovation calls};
-    \node[box, below=of o2] (o3) {UTR-aware scRNA reference\\plus pathway and TF analyses};
+        \node[box, below=of s3] (o1) {Structural catalog\\and named ortholog groups};
+        \node[box, below=of o1] (o2) {Rescue classes\\and innovation calls};
+        \node[box, below=of o2] (o3) {UTR-aware scRNA reference\\plus pathway and TF analyses};
 
-    \draw[arrow] (g1) -- (g2);
-    \draw[arrow] (g2) -- (g3);
-    \draw[arrow] (a1) -- (a2);
-    \draw[arrow] (a2) -- (a3);
-    \draw[arrow] (o1) -- (o2);
-    \draw[arrow] (o2) -- (o3);
+        \draw[arrow] (g1) -- (g2);
+        \draw[arrow] (g2) -- (g3);
+        \draw[arrow] (a1) -- (a2);
+        \draw[arrow] (a2) -- (a3);
+        \draw[arrow] (o1) -- (o2);
+        \draw[arrow] (o2) -- (o3);
 
-    \draw[arrow] (g3.east) -- ++(3mm,0) |- (a1.west);
-    \draw[arrow] (a3.east) -- ++(3mm,0) |- (o1.west);
-    \end{tikzpicture}
-\caption{\textbf{Hybrid discovery-to-identity pipeline.} Schematic overview of the three-stage workflow: syntactic gene discovery, semantic orthology assignment in protein-embedding space, and downstream evolutionary stratification and validation.}
-    \label{fig:figure1}
+        \draw[arrow] (g3.east) -- ++(3mm,0) |- (a1.west);
+        \draw[arrow] (a3.east) -- ++(3mm,0) |- (o1.west);
+        \end{tikzpicture}}
+        \\
+        \textbf{(A)} Hybrid discovery-to-identity pipeline
+    \end{minipage}
+
+    \vspace{0.01cm}
+
+    \makebox[\textwidth][c]{%
+    \begin{minipage}[t]{0.49\textwidth}
+        \centering
+        \makebox[\linewidth][c]{\includegraphics[width=\linewidth,height=\figFourTripHeight,keepaspectratio]{../RESULTS/figures/fig4_masked_zebrafish_stress_test_recovery.png}}\\
+        \textbf{(B)} Raw exon-level benchmark
+    \end{minipage}\hspace{0.008\textwidth}%
+    \begin{minipage}[t]{0.49\textwidth}
+        \centering
+        \makebox[\linewidth][c]{\includegraphics[width=\linewidth,height=\figFourTripHeight,keepaspectratio]{../RESULTS/figures/zebrafish_withheld_rescue_benchmark_curve.png}}\\
+        \textbf{(C)} Rescue recall grid
+    \end{minipage}}
+
+    \caption[Workflow overview and early validation]{\textbf{Workflow overview and early validation.} (A) Schematic overview of the three-stage workflow: syntactic gene discovery, semantic orthology assignment in protein-embedding space, and downstream evolutionary stratification and validation. (B) Raw exon-level benchmark on a hard-masked zebrafish genome against Ensembl zebrafish annotations. BRAKER2 retains partial recovery on the degraded genome, whereas raw Evo2 exon calls remain highly permissive and low precision, so the raw exon benchmark favors BRAKER2. (C) Withheld-gene rescue recall across the zebrafish structural-threshold and minimum-length grid, showing that recall drops quickly as filtering tightens. The matched coverage summaries for the strict benchmark setting and the best merged setting are separated (Supplementary Fig.~S1), and the full precision--recall tradeoff scatter is preserved separately (Supplementary Fig.~S2).}
+    \label{fig:overview_validation}
 \end{figure}
 
 \begin{figure}[htbp]
     \centering
-    \begin{minipage}[t]{0.32\textwidth}
+    \makebox[\textwidth][c]{%
+    \begin{minipage}[t]{0.49\textwidth}
         \centering
         \includegraphics[width=\linewidth]{../RESULTS/figures/fig1_panel_b_counts.png}\\
         \textbf{(A)} Annotation gap
-    \end{minipage}
-    \hfill
-    \begin{minipage}[t]{0.32\textwidth}
+    \end{minipage}\hspace{0.008\textwidth}%
+    \begin{minipage}[t]{0.49\textwidth}
         \centering
-        \includegraphics[width=\linewidth]{../RESULTS/figures/fig1_panel_c_structure.png}\\
+        \makebox[\linewidth][c]{\includegraphics[width=\linewidth,height=\figOnePairHeight,keepaspectratio]{../RESULTS/figures/fig1_panel_c_structure.png}}\\
         \textbf{(B)} Structural fidelity
-    \end{minipage}
-    \hfill
-    \begin{minipage}[t]{0.32\textwidth}
+    \end{minipage}}
+
+    \vspace{0.01cm}
+
+    \begin{minipage}[t]{0.985\textwidth}
         \centering
-        \includegraphics[width=\linewidth]{../RESULTS/figures/fig1_panel_d_scatter.png}\\
+        \makebox[\linewidth][c]{\includegraphics[width=\linewidth,height=0.31\textheight,keepaspectratio]{../RESULTS/figures/fig1_panel_d_scatter.png}}\\
         \textbf{(C)} Sequence--structure decoupling
     \end{minipage}
 
-    \caption{\textbf{Hybrid structural annotation resolves the hidden vertebrate proteome.} (A) Structural catalog composition: Ensembl baseline (10,415 genes) plus stacked Evo2 novel additions (20,871) yields a combined reference of 31,286 genes. (B) Distribution-level view of structural fidelity across the recovered catalog. (C) Strict low-confidence human-match subset among genes with measurable DIAMOND hits: 207 genes remain structurally conserved ($S \ge 0.9587$) despite falling below 30\% sequence identity to human. Labels are drawn from the refreshed humanized semantic display namespace and include \textit{OPTN}, \textit{KDM6B}, \textit{TRIM14}, \textit{JAK2}, \textit{IL12B}, and \textit{NOG}, illustrating cases where structure remains highly conserved even within alignment's weakest detectable regime.}
-    \label{fig:figure1_rescue}
+    \caption[Catalog expansion and rescue-space structure]{\textbf{Catalog expansion and rescue-space structure.} (A) Structural catalog composition: Ensembl baseline (10,415 genes) plus stacked Evo2 novel additions (20,871) yields a combined catalog of 31,286 loci. (B) Distribution-level view of structural fidelity across the recovered catalog. (C) Rescue-space scatter built from the current structural catalog. Alignment-dark catalog loci with no detectable human protein-sequence hit under our search settings occupy the left strip, while the measurable twilight-zone subset remains below 30\% amino-acid identity but above the structural threshold. The labeled examples show both rescue modes directly, with enlarged callouts for \textit{BASP1}, \textit{TRIM14}, \textit{IL27B}, and \textit{GBP4}.}
+    \label{fig:rescue_catalog}
 \end{figure}
+
+\subsection{Structural discovery and functional rescue}
+In lamprey, the workflow expands the structural catalog from the 10,415-locus Ensembl baseline to 31,286 catalog loci by adding 20,871 Evo2-derived loci absent from Ensembl (Fig.~\ref{fig:rescue_catalog}A). We treat that output as a structural catalog rather than a validated one-to-one gene count because structural support varies across the recovered set (Fig.~\ref{fig:rescue_catalog}B).
+
+Much of that catalog signal comes from loci that remain well supported in embedding space even when protein-sequence alignment cannot recover them cleanly. Using the empirical vertebrate floor ($S \ge 0.9587$), 21,391 catalog loci fall into this rescue space. Of those, 21,184 have no detectable human protein-sequence match under our search settings, and 207 retain only low-confidence human matches below 30\% amino-acid identity. Those totals describe structurally supported catalog loci under a fixed human DIAMOND protein search, not one-to-one human-missing lamprey genes; duplication, fragmentation, and residual catalog noise can inflate locus counts relative to distinct conserved families. The two rescue classes map onto the two practical failure modes of protein-sequence alignment in divergent genomes. The anonymous Ensembl locus \texttt{ENSPMAG00000001780} has no detectable human protein-sequence match yet falls near the vertebrate neural regulator \textit{BASP1} in embedding space. \texttt{ENSPMAG00000004750} retains only 25.9\% amino-acid identity to human but still lands near \textit{TRIM14}. The no-hit strip and the measurable twilight-zone cloud show those two regimes directly (Fig.~\ref{fig:rescue_catalog}C). Supplementary Tables~S2A--S2B list representative loci from both groups. Additional immune-linked twilight-zone examples include \textit{IL27B} ($S=0.9781$, $26.0\%$ amino-acid identity) and \textit{GBP4} ($S=0.9895$, $25.5\%$ amino-acid identity). Structural embeddings therefore recover homologous relationships across deep divergence both when protein-sequence alignment returns a weak hit and when it fails outright.
 
 \subsection{Vertebrate innovation gene set}
-Evolutionary stratification identified $\approx$1,200 genes with high vertebrate structural scores ($>$0.98) but low invertebrate similarity ($<$0.85), defining a vertebrate innovation set (Figs.~\ref{fig:figure2_ab}--\ref{fig:figure2_cd}). To avoid conflating ortholog breadth with gene-family expansion, Fig.~\ref{fig:figure2_ab}A summarizes the data at two levels: 6,620 unique named ortholog groups supported by 55,186 annotated loci across the Ensembl+Evo2 consensus calls. Projecting these groups into phylogenetic structural space with Octopus as the outgroup and Elephant Shark, Zebrafish, and Human as vertebrate anchors positioned bilaterian core genes and vertebrate-biased loci in distinct regions of the map, showing how the bioFM embeddings convert multispecies orthology into an interpretable evolutionary map (Fig.~\ref{fig:figure2_ab}B). This set was enriched for immune-linked components --- interleukin-like cytokines, major histocompatibility complex (MHC)-related homologs, and novel chemokines. Reactome pathway enrichment resolved both a broad global landscape and a focused immune subset. The broad landscape is shown in Supplementary Fig.~S3, where conserved pathways include nuclear receptor transcription, Cdc42 GTPase signaling, and gap junction assembly, whereas divergent pathways include olfactory signaling, eukaryotic translation, and sensory perception. The main-text pathway panel now focuses specifically on immune pathways (Fig.~\ref{fig:figure2_cd}A), where divergent modules include Dectin-2 family signaling, neutrophil degranulation, interferon signaling, and interleukin-4/interleukin-13 signaling, while conserved modules include CLEC7A/Dectin-1 signaling, downstream TCR signaling, Fc$\varepsilon$ receptor signaling, and antigen cross-presentation. Fig.~\ref{fig:figure2_cd}B then turns from pathway behavior to an application-focused summary of the immune gene classes most expanded by structural rescue.
+Evolutionary stratification partitions the named structural catalog into bilaterian core, vertebrate innovation, and lamprey-specific cohorts. Under the current phylogenetic classification, the named catalog contains 6,143 unique ortholog groups represented by 84,000 annotated loci, and 1,739 of those groups represented by 26,647 loci fall into the vertebrate innovation cohort. Projecting those groups into phylogenetic structural space separates bilaterian core genes from vertebrate-biased loci in an evolutionary map (Fig.~\ref{fig:innovation_overview}A,B).
+
+This vertebrate-biased set concentrates immune-linked genes, including interleukin-like cytokines, antigen-processing and cross-presentation factors, and chemokine-like genes. The Reactome screen shows the same split: nuclear receptor transcription, Cdc42 GTPase signaling, and gap junction assembly stay conserved, while sensory- and translation-linked categories show the strongest outgroup-biased losses (Supplementary Fig.~S3). Overlapping human Reactome labels collapse by shared mapped lamprey driver genes, so one repeated two-gene signal does not appear as several pathways (Fig.~\ref{fig:innovation_overview}C).
+
+That reduction leaves six modules. On the conserved side, seven labels collapse onto a proteasome-linked module anchored by \textit{PSMC3} and \textit{SEM1}, and two smaller modules add \textit{SEC61B} with broader protein-processing hits. On the divergent side, three compact modules carry the signal, driven by mucin-like hits (\textit{MUC1}, \textit{MUC21}, \textit{MUC3A}, \textit{MUC7}), \textit{IFI44L}/\textit{PTPN6}/\textit{TUBA4B}, and \textit{MCL1}/\textit{MUC1}. Lamprey lacks the canonical mammalian IgE and Fc$\varepsilon$ receptor genes, so those Reactome labels arise from associated pathway genes such as \textit{PSMC3}, \textit{SEM1}, and \textit{SEC61B} rather than from bona fide IgE or Fc$\varepsilon$ receptor orthologs. We therefore read these orthology-mapped labels as proteostasis, antigen-processing, and cytokine-linked programs rather than as one-to-one mammalian IgE, Fc$\varepsilon$ receptor, immunoglobulin, or MHC pathways. The same bias appears at the family level, where a small set of immune classes expands after structural rescue instead of the catalog inflating evenly (Fig.~\ref{fig:innovation_overview}D). Together, the module and family-expansion panels locate the immune signal before we trace it across the phylogenetic series (Fig.~\ref{fig:innovation_overview}C,D).
 
 \begin{figure}[htbp]
     \centering
-    \begin{minipage}[t]{0.48\textwidth}
+    \makebox[\textwidth][c]{%
+    \begin{minipage}[t]{0.498\textwidth}
         \centering
-        \includegraphics[width=\linewidth]{../RESULTS/figures/fig2_panel_a_stratification.png}\\
+        \makebox[\linewidth][c]{\includegraphics[width=\linewidth,height=\figTwoPairHeight,keepaspectratio]{../RESULTS/figures/fig2_panel_a_stratification.png}}\\
         \textbf{(A)} Evolutionary stratification
-    \end{minipage}
-    \hfill
-    \begin{minipage}[t]{0.48\textwidth}
+    \end{minipage}\hspace{0.004\textwidth}%
+    \begin{minipage}[t]{0.498\textwidth}
         \centering
-        \includegraphics[width=\linewidth]{../RESULTS/figures/fig2_panel_b_phylo_space.png}\\
+        \makebox[\linewidth][c]{\includegraphics[width=\linewidth,height=\figTwoPairHeight,keepaspectratio]{../RESULTS/figures/fig2_panel_b_phylo_space.png}}\\
         \textbf{(B)} Phylogenetic structural space
-    \end{minipage}
+    \end{minipage}}
 
-    \caption{\textbf{Vertebrate innovation gene set.} (A) Stratification of structural orthology calls shown at two levels: unique named ortholog groups and the annotated loci collapsed into them. (B) Phylogenetic structural space defined by biological foundation models: each point is a lamprey ortholog group positioned by mean vertebrate similarity (Human, Zebrafish, Elephant Shark) versus Octopus similarity, separating bilaterian core groups from vertebrate-biased loci below the octopus threshold.}
-    \label{fig:figure2_ab}
+    \vspace{0.01cm}
+
+    \makebox[\textwidth][c]{%
+    \begin{minipage}[t]{0.498\textwidth}
+        \centering
+        \makebox[\linewidth][c]{\includegraphics[width=\linewidth,height=\figTwoPairHeight,keepaspectratio]{../RESULTS/figures/fig2_panel_c_pathways.png}}\\
+        \textbf{(C)} Collapsed immune driver modules
+    \end{minipage}\hspace{0.004\textwidth}%
+    \begin{minipage}[t]{0.498\textwidth}
+        \centering
+        \makebox[\linewidth][c]{\includegraphics[width=\linewidth,height=\figTwoPairHeight,keepaspectratio]{../RESULTS/figures/fig2_panel_d_immune_family_expansion.png}}\\
+        \textbf{(D)} Immune family expansion
+    \end{minipage}}
+
+    \caption[Vertebrate innovation set and immune-functional structure]{\textbf{Vertebrate innovation set and its immune-functional structure.} (A) Stratification of named structural orthology calls at ortholog-group and annotated-locus levels. (B) Phylogenetic structural space of sea lamprey ortholog groups, positioned by mean vertebrate similarity versus Octopus similarity and colored by inferred evolutionary class. (C) Immune Reactome labels collapsed by shared lamprey driver genes; cards name the shared drivers, badges report the number of labels per module, and terminal markers show the best FDR. (D) Immune family expansion after high-confidence structural rescue relative to the Ensembl baseline.}
+    \label{fig:innovation_overview}
 \end{figure}
+
+\subsection{Phylogenetic pathway trajectories place those immune modules in context}
+The immune signal first collapses into a small set of shared driver modules, then those same modules can be traced across the outgroup-to-vertebrate series (Fig.~\ref{fig:innovation_overview}C; Fig.~\ref{fig:branch_profiles}). Ancient cellular pathways such as cell cycle and RNA metabolism stay uniformly high across the tree, consistent with deep bilaterian conservation (Fig.~\ref{fig:branch_profiles}A). Immune modules that include TLR3, interferon, and CD28-dependent signaling shift upward in vertebrates, with higher similarity to elephant shark, zebrafish, and human than to octopus (Fig.~\ref{fig:branch_profiles}B). Receptor and sensory pathways such as tachykinin, P2Y, and LGI-ADAM show the strongest outgroup drop (Supplementary Fig.~S3B). Immune labels accumulate differently across the two directions: conserved labels cluster around receptor-like, TCR, and antigen-presentation terms, whereas divergent labels spread across interferon-, interleukin-, neutrophil-, and Dectin-linked terms (Fig.~\ref{fig:branch_profiles}C). Taken together, the module, family-expansion, and trajectory panels show that the strongest remodeling sits in selected immune and receptor programs rather than across the pathway landscape as a whole (Fig.~\ref{fig:innovation_overview}C,D; Fig.~\ref{fig:branch_profiles}).
 
 \begin{figure}[htbp]
     \centering
-    \begin{minipage}[t]{0.84\textwidth}
+    \makebox[\textwidth][r]{%
+    \begin{minipage}[t]{0.90\textwidth}
         \centering
-        \includegraphics[width=\linewidth]{../RESULTS/figures/fig2_panel_c_pathways.png}\\
-        \textbf{(A)} Immune pathway conservation
-    \end{minipage}
+        \begin{minipage}[t]{0.485\linewidth}
+            \centering
+            \makebox[\linewidth][c]{\includegraphics[height=\figThreePairHeight]{../RESULTS/figures/fig3_panel_a_core_trajectories.png}}\\[0.08cm]
+            \textbf{(A)} Bilaterian core trajectories
+        \end{minipage}\hspace{0.03\linewidth}%
+        \begin{minipage}[t]{0.485\linewidth}
+            \centering
+            \makebox[\linewidth][c]{\includegraphics[height=\figThreePairHeight]{../RESULTS/figures/fig3_panel_b_immune_shift_trajectories.png}}\\[0.08cm]
+            \textbf{(B)} Immune-shift trajectories
+        \end{minipage}
+    \end{minipage}}
 
-    \vspace{0.15cm}
+    \vspace{0.01cm}
 
-    \begin{minipage}[t]{0.84\textwidth}
+    \makebox[\textwidth][c]{%
+    \begin{minipage}[t]{0.985\textwidth}
         \centering
-        \includegraphics[width=\linewidth]{../RESULTS/figures/fig2_panel_d_immune_family_expansion.png}\\
-        \textbf{(B)} Immune family expansion
-    \end{minipage}
-
-    \caption{\textbf{Functional structure of the vertebrate innovation set.} (A) Immune-related Reactome pathway conservation landscape ranked by FDR, highlighting which innate and lymphoid modules remain vertebrate-biased versus deeply divergent relative to the octopus outgroup. The broader all-pathway Reactome landscape is shown in Supplementary Fig.~S3. (B) Immune family expansion measured directly from the Ensembl baseline plus high-confidence Evo2 rescue table, showing which immune gene classes increase most after structural re-annotation.}
-    \label{fig:figure2_cd}
-\end{figure}
-
-\subsection{Phylogenetic pathway trajectories reveal branch-specific conservation}
-We next summarized representative pathways as structural trajectories across the four phylogenetic anchors (Octopus, Elephant Shark, Zebrafish, Human). This view exposes three regimes. Ancient cellular programs such as cell cycle and RNA metabolism remain uniformly high across the entire tree, consistent with deep bilaterian conservation. A second class of immune modules --- including TLR3, interferon, and CD28-dependent signaling --- shows a vertebrate shift, with higher similarity to elephant shark, zebrafish, and human than to octopus. A third class, dominated by receptor and sensory pathways such as tachykinin, P2Y, and LGI-ADAM signaling, shows the strongest outgroup drop, highlighting the branch-specific structural remodeling that accumulates at the cyclostome--gnathostome boundary.
-
-\begin{figure}[htbp]
-    \centering
-    \begin{minipage}[t]{0.95\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{../RESULTS/figures/fig3_panel_a_pathway_trajectories.png}\\
-        \textbf{(A)} Representative pathway trajectories
-    \end{minipage}
-
-    \vspace{0.15cm}
-
-    \begin{minipage}[t]{0.95\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{../RESULTS/figures/fig3_panel_b_immune_branch_shift.png}\\
-        \textbf{(B)} Immune branch shifts
-    \end{minipage}
-    \caption{\textbf{Phylogenetic structural profiles expose branch-specific remodeling.} (A) Representative pathway trajectories across the Octopus outgroup and vertebrate anchors. Flat high-scoring trajectories mark bilaterian core programs, immune pathways show moderate vertebrate shifts, and receptor/sensory pathways show the strongest outgroup drop. (B) Dumbbell plot quantifying the gap between Octopus similarity and mean vertebrate similarity for the top immune pathways. This reveals that immune divergence is concentrated in a subset of pathways rather than uniformly distributed across the entire immune system.}
-    \label{fig:figure3}
+        \makebox[\linewidth][c]{\includegraphics[width=\linewidth]{../RESULTS/figures/fig3_panel_c_immune_directional_landscape.png}}\\[0.08cm]
+        \textbf{(C)} Immune directional landscape
+    \end{minipage}}
+    \caption[Phylogenetic structural profiles expose branch-specific remodeling]{\textbf{Phylogenetic structural profiles expose branch-specific remodeling.} (A) Bilaterian-core trajectories remain uniformly high across the outgroup-to-vertebrate series. (B) Representative immune pathways show vertebrate-biased shifts. (C) Directional landscape of orthology-mapped immune Reactome labels, split by enrichment direction and plotted by pathway-level significance; dot size indicates gene-set size and color indicates immune label family. Conserved-side labels cluster around receptor-like, TCR, and antigen-presentation terms, whereas divergent-side labels span interferon-, interleukin-, neutrophil-, and Dectin-linked terms. Labels are orthology-mapped human Reactome names rather than literal one-to-one mammalian pathway claims.}
+    \label{fig:branch_profiles}
 \end{figure}
 
 \subsection{Transcription factor architecture is broadly conserved with targeted vertebrate shifts}
-Because vertebrate innovation is often discussed in terms of regulatory remodeling, we tested whether the same branch structure was visible across the transcription factor repertoire. Using the curated Lambert/Weirauch TF census, we identified 363 transcription factor ortholog groups spanning 797 annotated lamprey loci in the Ensembl+Evo2 consensus set. The dominant pattern was conservation rather than wholesale rewiring: large TF superfamilies such as C2H2 zinc fingers, bHLH factors, and most ETS factors remained close to the bilaterian core. The measurable branch shifts were family-specific and modest. Restricting attention to families represented by multiple ortholog groups, Grainyhead showed the clearest vertebrate-biased shift (median $\Delta = 0.017$; 3/4 groups classified as vertebrate innovations), while Homeodomain/POU, bZIP, bHLH, and ETS families showed smaller but consistent vertebrate enrichments (Supplementary Methods S7). At the single-gene level, the strongest vertebrate-biased TF orthologs in this ranked census included developmental and immune-linked regulators such as \textit{ONECUT2}, \textit{SATB2}, \textit{UBP1}, \textit{FOSL1}, \textit{POU5F2}, and \textit{NFATC4} (Supplementary Table~S3). These results are consistent with a lamprey regulatory toolkit that is largely ancient, with the clearest branch-specific shifts concentrated in a limited subset of developmental and immune-linked factors rather than in genome-wide TF turnover.
+To ask whether the same branch structure extended to regulatory genes, we analyzed the transcription factor repertoire. Using the curated Lambert/Weirauch TF census, we identified 365 transcription factor ortholog groups spanning 820 annotated lamprey loci in the Ensembl+Evo2 consensus set. Most of the repertoire remained close to the bilaterian core. Large TF superfamilies such as C2H2 zinc fingers, bHLH factors, and most ETS factors showed conservation rather than wholesale rewiring.
 
-\subsection{Robustness validation on a degraded genome}
-In the hard-masked zebrafish benchmark, the same tradeoff observed in lamprey remained evident. Under a strand-aware exon-overlap benchmark, BRAKER2 retained moderate structural recovery even on the hard-masked genome (sensitivity $= 0.441$, precision $= 0.608$, F1 $= 0.511$), whereas raw Evo2 exon calls remained much noisier when evaluated directly at exon resolution (sensitivity $= 0.022$, precision $= 0.020$, F1 $= 0.021$). In the rescue benchmark, structural thresholds ($S \ge 0.95$, protein length $\ge 30$ aa) recovered 206 withheld genes but with weak addition-level precision. At a stricter manuscript setting ($S \ge 0.9751$, protein length $\ge 100$ aa), the merge contributed 343 non-overlapping additions and rescued 20 withheld genes, increasing full-truth gene coverage from 0.9002 to 0.9010 under severe masking. We therefore treat the zebrafish analysis as a lower-bound stress test rather than as a direct estimate of lamprey performance. It does not support Evo2 as a stand-alone vertebrate annotator on degraded assemblies; instead, it supports the narrower and more defensible claim advanced in this study: Evo2 is most useful as a structurally filtered rescue stage layered onto a stable transcript-guided backbone (Fig.~\ref{fig:figure4}).
+The measurable branch shifts were family-specific and modest. Restricting attention to families represented by multiple ortholog groups, Grainyhead showed the largest vertebrate-biased shift (median $\Delta = 0.017$; 3/4 groups classified as vertebrate innovations), while Homeodomain/POU, bZIP, bHLH, and ETS families showed smaller vertebrate enrichments (Supplementary Methods S7). At the single-gene level, the highest-ranked vertebrate-biased TF orthologs in this census included developmental and immune-linked regulators such as \textit{ONECUT2}, \textit{SATB2}, \textit{UBP1}, \textit{FOSL1}, \textit{POU5F2}, and \textit{NFATC4} (Supplementary Table~S3). The lamprey regulatory toolkit remains largely ancient, and the branch-specific shifts stay confined to a limited subset of developmental and immune-linked factors rather than extending to genome-wide TF turnover.
 
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.95\linewidth]{../RESULTS/figures/fig4_zebrafish_validation_summary.png}
-    \caption{\textbf{Hard-masked zebrafish validation separates raw caller behavior from rescue-stage utility.} Left: raw exon-level benchmark against Ensembl zebrafish annotations. BRAKER2 retains moderate recovery on the degraded genome, whereas raw Evo2 exon calls remain highly permissive and low precision. Middle: precision--recall tradeoff for a manuscript-aligned rescue benchmark in which structurally filtered Evo2 additions are merged onto a reduced Ensembl backbone after withholding 10\% of protein-coding genes. More permissive filters recover more withheld genes but at lower addition-level precision; stricter filters sharply reduce recall while improving precision. Right: under a strict manuscript setting ($S \ge 0.9751$, protein length $\ge 100$ aa), the merged reference yields only a small increase in total truth-gene coverage (0.9002 to 0.9010), reinforcing that Evo2 is best interpreted as a conservative rescue layer rather than a replacement for a curated transcript backbone.}
-    \label{fig:figure4}
-\end{figure}
+\subsection{Single-cell validation resolves adaptive and iron-linked states in the lamprey immune compartment}
+We re-analyzed the reclustered immune subset from the whole-blood atlas with the UTR-aware single-cell RNA-seq reference to test whether the expanded annotation changed biological interpretation. Prior immune-cluster labels together with immune-marker expression, including \textit{ptprc}/CD45 (\texttt{ENSPMAG00000003196}), defined the subset. In lamprey, adaptive immune states are commonly described by their variable lymphocyte receptor (VLR) programs, so we use \vlra{} and \vlrb{} to denote clusters enriched for variable lymphocyte receptor A or B markers, respectively \citep{guo2009lamprey}. These are cluster-level marker programs rather than one-to-one mammalian cell-type assignments. The Ensembl+Evo2 reference preserved the overall immune manifold and expanded the marker space available for interpretation. Cell recovery stayed similar between the Ensembl+Evo2 and Ensembl references after preprocessing (33,277 versus 33,403 globally; 2,383 versus 2,385 in the immune subset), while gene recovery after QC increased from 7,484 genes to 8,455 genes. At the raw Leiden level, the Ensembl-only reference resolved five immune partitions, whereas the hybrid reference condensed the same immune compartment into four and yielded 600 rather than 720 unique top-50 DEG genes, consistent with cluster consolidation rather than loss of interpretability. The hybrid atlas still contains a 92-cell iron-associated VLR-linked cluster, but the updated annotation no longer splits that population into a separate fifth Leiden partition. The hybrid reference changes interpretation more than cell recovery by expanding the named-feature space and simplifying the immune-state structure.
 
-\subsection{Single-cell validation resolves iron-associated lymphoid states in the lamprey immune compartment}
-To test whether the expanded annotation changed biological interpretation within the immune compartment, we re-analyzed the reclustered immune subset extracted from the global whole-blood atlas on the basis of prior immune-cluster labels and immune-marker expression, including \textit{ptprc}/CD45, with the UTR-aware scRNA-seq reference. The Ensembl+Evo2 reference did not radically reorganize the lamprey immune embedding, but it did broaden the marker space available for interpretation. In the refreshed seeded round-4 comparison, the Ensembl+Evo2 and Ensembl references retained similar numbers of cells after preprocessing (33,277 versus 33,403 globally; 2,383 versus 2,385 in the immune subset), while the hybrid reference retained more genes after QC (8,455 versus 7,484). The immune manifold was slightly more consolidated in the hybrid reference, which produced four Leiden clusters versus five in the Ensembl-only reference, and the finer Ensembl partition correspondingly yielded more unique immune DEGs across the top 50 markers per cluster (720 versus 600). Thus the main effect of the hybrid reference was improved gene-space interpretability rather than large changes in overall cell recovery or a simple increase in cluster count (Fig.~\ref{fig:figure5}A--B).
+With that terminology, the hybrid reference resolves the immune atlas into four interpretable populations. These include a dominant \vlra{} T-like cluster, a \vlrb{} B-like cluster, an oxidative iron-handling state enriched for ferritin-linked and redox-response markers, and an iron-associated VLR-linked state. The latter retains ferritin-linked and redox-linked programs while also carrying structurally supported B-like markers such as \textit{LRRC15}, \textit{IGSF6}, and \textit{CFI}. Both smaller states sit next to the VLR-associated adaptive compartment but do not map cleanly onto one-to-one mammalian analogs, so we describe them conservatively rather than assigning a specific effector behavior in vivo.
 
-In lamprey, adaptive-like lymphocyte states are commonly described by their variable lymphocyte receptor (VLR) programs, so we use VLRA+ and VLRB+ to denote clusters enriched for variable lymphocyte receptor A or B markers, respectively. These are cluster-level marker programs rather than one-to-one mammalian cell-type assignments. With that terminology, the refreshed hybrid reference resolves four interpretable immune subclusters: a dominant VLRA-associated T-like cluster, a VLRB-associated B-like cluster, an oxidative iron-handling state enriched for ferritin-linked and stress-response markers, and an iron-associated lymphoid state that retains ferritin/stress markers while also carrying structurally supported B-like markers such as \textit{LRRC15}, \textit{IGSF6}, and \textit{CFI}. The oxidative and iron-associated states therefore sit near the lymphoid compartment but are not clean one-to-one analogs of canonical mammalian immune subsets, so we describe them conservatively rather than assigning a specific effector behavior in vivo.
+Structural rescue drives this interpretation. Across the top 25 markers per cluster, ESM-2-rescued names accounted for 15/25, 10/25, 14/25, and 15/25 markers in the \vlra{}-associated T-like, \vlrb{}-associated B-like, oxidative iron-handling, and iron-associated VLR-linked clusters, respectively; including anonymous structurally supported loci increased those fractions to 17/25, 10/25, 14/25, and 15/25.
 
-This interpretation depended less on a handful of directly named orthologs than on the broader annotation layer created by structural rescue. Across the top 25 markers per cluster, ESM-2-rescued names accounted for 15/25, 10/25, 14/25, and 15/25 markers in the VLRA-associated T-like, VLRB-associated B-like, oxidative iron-handling, and iron-associated lymphoid clusters, respectively; including anonymous structurally supported loci increased those fractions to 17/25, 10/25, 14/25, and 15/25. Thus the hybrid reference improves interpretation mainly by converting previously opaque ENSPMAG/Evo2 features into coherent marker programs even when final ortholog naming remains incomplete. The feature UMAPs in Fig.~\ref{fig:figure5}C and the annotation-marker dot plot in Fig.~\ref{fig:figure5}D localize the VLRA/VLRB/LRR-associated programs to the expected lymphoid subspaces, while the compact functional summary in Fig.~\ref{fig:figure5}E separates T-like identity, B-like identity, iron handling, complement/innate activity, and stress response across the four subclusters. In that summary, the canonical T-like and B-like clusters retain the clearest lymphoid signatures, whereas the oxidative and iron-associated states show the strongest iron-handling and stress-response scores. Suffixes such as `LRRC17-1' in these marker panels denote separate lamprey loci that share the same broad orthology-family label rather than transcript isoforms. Supplementary Fig.~S2 provides a complementary cluster-level accounting of annotation provenance. Together, these results support VLRA- and VLRB-linked lymphoid programs together with adjacent iron/stress-associated states rather than direct one-to-one canonical marker equivalence. Doublet analysis (UMI ratios 1.07--1.11$\times$; per-cell co-expression with $r \approx 0$; Supplementary Fig.~S1) argues against technical admixture, supporting these clusters as genuine mixed-function immune states in the lamprey blood compartment.
+That rescued-marker burden matters because the rescued genes localize the same biological structure seen in the atlas. Feature UMAPs of rescued variable lymphocyte receptor- and leucine-rich-repeat-associated markers localize the expected VLR-associated subspaces (Fig.~\ref{fig:scrna_validation}D), and the annotation-marker dot plot shows that structurally supported marker names help distinguish the \vlra{} and \vlrb{} programs from the oxidative and iron-associated states (Fig.~\ref{fig:scrna_validation}E). Adaptive-state module scores remain highest in the canonical T-like and B-like clusters, ferritin-linked and oxidative scores peak in the oxidative iron-handling cluster, and the iron-associated VLR-linked cluster combines B-like, iron-handling, complement/innate, and stress-linked signatures (Fig.~\ref{fig:scrna_validation}F). Cluster-level provenance follows the same split between baseline Ensembl names, rescued calls, anonymous Ensembl IDs, and novel Evo2 loci (Supplementary Fig.~S4). Suffixes such as `LRRC17-1' denote separate lamprey loci that share the same broad orthology-family label rather than transcript isoforms. Doublet analysis (UMI ratios 1.07--1.11$\times$; per-cell co-expression remained weak, $|r| \le 0.22$; Supplementary Fig.~S5) argues against technical admixture and supports these clusters as mixed-function immune states in the lamprey blood compartment.
 
 \begin{figure}[htbp]
     \centering
-    \begin{minipage}[t]{0.33\textwidth}
+    \makebox[\textwidth][c]{%
+    \begin{minipage}[t]{0.324\textwidth}
         \centering
-        \includegraphics[width=\linewidth]{../RESULTS/figures/fig5_panel_a_umap.png}\\
+        \includegraphics[width=\linewidth]{../RESULTS/figures/fig5_panel_a1_atlas.png}\\
         \textbf{(A)} Immune atlas
-    \end{minipage}
-    \hfill
-    \begin{minipage}[t]{0.62\textwidth}
+    \end{minipage}\hspace{0.004\textwidth}%
+    \begin{minipage}[t]{0.324\textwidth}
         \centering
-        \includegraphics[width=\linewidth]{../RESULTS/figures/scRNA_comparison/ensembl_plus_evo2_vs_ensembl/umap_comparison_immune.png}\\
-        \textbf{(B)} Reference comparison
-    \end{minipage}
+        \includegraphics[width=\linewidth]{../RESULTS/figures/fig5_panel_a2_ensembl_umap.png}\\
+        \textbf{(B)} Ensembl only
+    \end{minipage}\hspace{0.004\textwidth}%
+    \begin{minipage}[t]{0.324\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{../RESULTS/figures/fig5_panel_a3_hybrid_umap.png}\\
+        \textbf{(C)} Ensembl+Evo2
+    \end{minipage}}
 
-    \vspace{0.08cm}
+    \vspace{0.01cm}
 
-    \begin{minipage}[t]{0.92\textwidth}
+    \begin{minipage}[t]{0.985\textwidth}
         \centering
         \includegraphics[width=\linewidth]{../RESULTS/figures/scrna_benchmarking/celltype_marker_features.png}\\
-        \textbf{(C)} Feature UMAPs
+        \textbf{(D)} Feature UMAPs
     \end{minipage}
 
-    \vspace{0.08cm}
+    \vspace{0.01cm}
 
-    \begin{minipage}[t]{0.34\textwidth}
+    \makebox[\textwidth][c]{%
+    \begin{minipage}[t]{0.49\textwidth}
         \centering
-        \includegraphics[width=\linewidth]{../RESULTS/figures/scrna_benchmarking/celltype_annotation_dotplot.png}\\
-        \textbf{(D)} Annotation markers
-    \end{minipage}
-    \hfill
-    \begin{minipage}[t]{0.60\textwidth}
+        \makebox[\linewidth][c]{\includegraphics[width=\linewidth,height=\figFivePairHeight,keepaspectratio]{../RESULTS/figures/scrna_benchmarking/celltype_annotation_dotplot.png}}\\
+        \textbf{(E)} Annotation markers
+    \end{minipage}\hspace{0.008\textwidth}%
+    \begin{minipage}[t]{0.49\textwidth}
         \centering
-        \includegraphics[width=\linewidth]{../RESULTS/figures/scrna_benchmarking/functional_validation_summary.png}\\
-        \textbf{(E)} Rescue burden and modules
-    \end{minipage}
-    \caption{\textbf{scRNA-seq validation of the immune compartment.} (A) UMAP projection of immune subclusters showing a VLRA-associated T-like cluster, a VLRB-associated B-like cluster, an oxidative iron-handling state, and an iron-associated lymphoid state. (B) Side-by-side immune-space comparison of Ensembl-only and Ensembl+Evo2 references, showing similar cell recovery but broader gene space in the hybrid reference, which consolidates the immune manifold into four well-separated clusters while the Ensembl-only reference retains a five-way partition. (C) Feature UMAPs of variable lymphocyte receptor (VLR)- and leucine-rich-repeat (LRR)-associated markers that localize the VLRA- and VLRB-linked programs. (D) Dot plot of defining immune markers used for cluster annotation, including structurally supported markers that distinguish the oxidative and iron-associated states. (E) Compact functional summary showing rescued-marker burden among the top 25 markers for each cluster together with curated module scores for T-like identity, B-like identity, iron handling, complement/innate activity, and stress response.}
-    \label{fig:figure5}
+        \makebox[\linewidth][c]{\includegraphics[width=\linewidth,height=\figFivePairHeight,keepaspectratio]{../RESULTS/figures/scrna_benchmarking/curated_module_scores.png}}\\
+        \textbf{(F)} Curated modules
+    \end{minipage}}
+    \caption[scRNA-seq validation of the immune compartment]{\textbf{scRNA-seq validation of the immune compartment.} (A) Annotated hybrid immune atlas. (B) Ensembl-only immune UMAP. (C) Ensembl+Evo2 immune UMAP. Together, panels A--C show that the hybrid reference preserves the overall immune manifold while consolidating the five-way Ensembl-only Leiden partition into four hybrid partitions without reducing interpretability. In these UMAP panels, C labels mark the consensus atlas clusters, E labels mark Ensembl-only cluster IDs, and H labels mark hybrid-reference cluster IDs. (D) Feature UMAPs of VLR- and LRR-associated markers that localize the \vlra{}- and \vlrb{}-linked programs. (E) Dot plot of defining immune markers used for cluster annotation, including structurally supported markers that distinguish the oxidative and iron-associated states. (F) Curated module-score heatmap summarizing T-like identity, B-like identity, iron handling, complement/innate activity, and stress response across the four immune states.}
+    \label{fig:scrna_validation}
 \end{figure}
 
+\FloatBarrier
 \section{Discussion}
 
-Our study addresses the bottleneck that remains after structural gene discovery in deeply divergent genomes: assigning biological identity to predicted loci once pairwise alignment becomes unreliable. By decoupling syntactic gene discovery from semantic identity assignment, we bypass $\approx$550\,Myr of sequence drift. In the refreshed Evo2 consensus, 73,585 translated protein models entered the semantic assignment stage and 73,485 received high- or medium-confidence cross-species identities, including 35,395 high-confidence calls. These protein-model assignments are not equivalent to 73,585 distinct genes; after symbol-level deduplication, they collapse to 20,871 Evo2 genes absent from Ensembl and expand the lamprey structural catalog from 10,415 to $31{,}286$ genes while retaining a stricter UTR-aware subset for scRNA quantification. Within that catalog, 21,391 genes occupy a broader rescue space defined by strong embedding support but weak or absent sequence recoverability relative to human; the strict measurable subset contains 207 genes below 30\% identity. In aggregate, these results show that the main value of structural discovery in this setting comes from coupling it to a semantic rescue layer that recovers biologically plausible homologous relationships both inside alignment's weakest detectable regime and beyond its practical detection limit. The recovery of structural matches for interleukins, chemokines, and other immune-linked factors suggests that some components of immune gene repertoires may trace to deep ancestry shared by cyclostomes and gnathostomes, although the present analysis does not distinguish cleanly among deep conservation, lineage-specific retention, and later innovation followed by differential loss. The transcription factor analysis provides a complementary perspective: regulatory architecture is mostly conserved overall, and the strongest branch shifts are concentrated in a limited subset of developmental and immune-linked families rather than in genome-wide TF turnover.
+Highly divergent genomes still create a naming problem after structure prediction. Gene-structure predictors can recover exon--intron boundaries and coding coordinates, but homolog assignment still becomes difficult once pairwise comparisons among translated proteins lose signal. Our framework tackles that post-discovery step by separating gene-model discovery from homolog assignment. Across 73,585 Evo2-derived translated protein models, 73,485 received high- or medium-confidence cross-species assignments, including 35,395 high-confidence calls. After collapsing loci that shared the same resolved orthology label, those assignments add 20,871 Evo2 catalog loci beyond Ensembl and expand the lamprey structural catalog to 31,286 loci while leaving room for a stricter UTR-aware subset for scRNA quantification.
 
-Concurrent with this work, ANNEVO demonstrated that evidence-free deep models can achieve strong ab initio gene-structure prediction across broad phylogenetic ranges \citep{zhang2026annevo}. We view that advance as complementary rather than redundant with the present study. ANNEVO addresses the structural discovery problem directly from genomic sequence, whereas our focus here is the remaining bottleneck in divergent genomes: assigning biological identity to predicted loci, quantifying rescue beyond alignment, placing those loci in comparative structural space, and testing whether the resulting annotation improves downstream analyses such as scRNA-seq interpretation. Even a strong sequence-only structure predictor does not by itself resolve those semantic and downstream questions. More broadly, the separation between discovery and semantic assignment should be useful beyond Evo2 specifically: as stronger discovery engines emerge, the unresolved identity and downstream-utility layers remain.
+Most of that gain comes from loci that embeddings rescue after pairwise protein-sequence alignment weakens or disappears. That pattern suggests that deep cyclostome proteins often retain usable structural homology after amino-acid similarity drops below the range where standard transfer pipelines work. Immune examples illustrate the point. The catalog repeatedly recovers interleukin-like cytokines, chemokine-like factors, and antigen-processing components, which argues that parts of the lamprey immune repertoire still sit in old vertebrate or pre-vertebrate families even when pairwise protein-sequence alignment no longer carries the signal. The transcription factor analysis points the same way. Regulatory architecture stays mostly ancient, and the branch-specific shifts affect a limited subset of developmental and immune-linked families rather than genome-wide TF turnover.
 
-A key methodological insight is that \emph{ab initio} predictions cannot be directly used as scRNA-seq references without UTR-annotated backbones, as the 3\textasciiacute{} bias of 10x capture renders CDS-only models invisible to read quantification. In the lamprey immune compartment, the refreshed hybrid reference clarifies oxidative iron-handling and iron-associated lymphoid states organized around ferritin-, complement-, and stress-linked programs adjacent to VLRA- and VLRB-associated lymphoid clusters, consistent with a less rigid immune functional landscape in cyclostomes, although their precise relationship to myeloid and lymphoid states in jawed vertebrates remains to be established.
+Concurrent with this work, ANNEVO showed that evidence-free deep models can achieve \textit{ab initio} gene-structure prediction across broad phylogenetic ranges. That advance changes the discovery side of the problem, not the naming side. BRAKER2 uses external evidence to sharpen exon--intron boundaries and transcript coordinates. ANNEVO predicts those boundaries from genomic sequence alone. Our framework starts after that step and asks a different question: once a model proposes a protein, can we place it in phylogenetic structural space, assign a plausible homolog label, quantify rescue beyond pairwise protein-sequence alignment, and show that the recovered annotation improves downstream analyses such as scRNA-seq interpretation? Genomic-sequence-only structure prediction still leaves those semantic and downstream questions open. The separation between discovery and semantic assignment should therefore remain useful even as stronger discovery engines appear.
 
-\subsection*{Limitations} The Evo2 structural catalog still includes substantial noise from pseudogenes, non-coding RNAs with coding-like syntax, and imprecise start codon prediction. In the refreshed run, 73,585 translated Evo2 protein models reached the semantic assignment stage; 35,395 received high-confidence identities, 38,090 received medium-confidence identities, and 100 remained low-confidence or unassigned. These model-level totals are much larger than the final deduplicated gene catalog and should be interpreted as semantic inputs rather than as distinct gene counts. Future proteomics and long-read RNA-seq will be required to experimentally validate the full filtered set. In addition, sequence-only structural annotation is advancing rapidly, and recent models such as ANNEVO now provide an important external baseline for evidence-free gene discovery. A direct benchmark against such models is therefore a natural next step, particularly to test how much additional value the semantic assignment layer provides when paired with stronger structural predictors. This framework provides a generalizable blueprint for illuminating annotation blind spots in divergent lineages where alignment-based methods have stalled.
+The single-cell result shows the same point from another angle. \emph{ab initio} predictions cannot serve as scRNA-seq references without transcript-boundary-aware backbones, because end-biased 10x capture leaves CDS-only models poorly matched to the reads that are actually counted. In the lamprey immune compartment, the hybrid reference makes two iron-linked states interpretable next to the \vlra{}- and \vlrb{}-associated adaptive clusters. Those cells combine ferritin, complement, redox, and adaptive-state markers. The data place them on an iron-linked continuum adjacent to the VLR-associated adaptive compartment, but they do not yet resolve whether they define a distinct cyclostome immune program or part of a broader erythroid or iron-recycling spectrum. More broadly, the hybrid reference turns previously anonymous signal into explicit evolutionary and cellular hypotheses, making deep-divergence biology visible in a form that can now be tested.
 
-\subsection*{Future directions} Immediate extensions of this framework include benchmarking in more closely related but incompletely annotated vertebrate genomes, incorporating long-read transcriptomic and proteomic evidence to refine structural calls, and testing richer similarity summaries that move beyond a single best structural match. More broadly, the same rescue-stage design should be useful in other deeply divergent systems where transcript-guided backbones exist but alignment alone leaves substantial fractions of the coding repertoire unnamed.
+\subsection*{Limitations} The Evo2 structural catalog still contains noise from pseudogenes, non-coding RNAs with coding-like syntax, and imprecise start codon prediction. Across the Evo2 semantic input set, 73,585 translated protein models reached the assignment stage; 35,395 received high-confidence identities, 38,090 received medium-confidence identities, and 100 remained low-confidence or unassigned. Those model-level totals are much larger than the final deduplicated gene catalog and should be read as semantic inputs rather than distinct gene counts. The same caution applies to the rescue-space summary. The 21,391-locus total is a catalog-level count under fixed human search settings, not a one-to-one estimate of biologically distinct human-absent lamprey genes. Proteomics and long-read RNA-seq will be needed to validate the full filtered set. Direct benchmarks against newer evidence-free predictors are the next test, especially if we want to measure how much value the semantic assignment layer adds when paired with stronger structural predictors. We expect the same framework to transfer to other divergent lineages where alignment-based methods have stalled.
+
+\subsection*{Future directions} Immediate extensions of this framework include benchmarking in more closely related but incompletely annotated vertebrate genomes, incorporating long-read transcriptomic and proteomic evidence to refine structural calls, and testing richer similarity summaries that move beyond a single best structural match. More broadly, the same rescue-stage design should be useful in other deeply divergent systems where transcript-guided backbones exist but pairwise protein-sequence alignment alone leaves substantial fractions of the coding repertoire unnamed. When pairwise comparisons among translated proteins stall in a divergent genome, structural discovery plus semantic assignment can still recover interpretable biology and expose questions that are otherwise difficult to ask.
 \backmatter
 
 %\section*{Supplementary information}
@@ -309,18 +373,18 @@ A key methodological insight is that \emph{ab initio} predictions cannot be dire
 \fi
 
 \section*{Acknowledgments}
-We thank the Dartmouth Discovery cluster for GPU and HPC support.
+We thank the Dartmouth Discovery cluster for GPU and HPC support. We thank Mariah Hassan for help with the lamprey-facility setup, the U.S. Geological Survey Hammond Bay Biological Station for assistance with \textit{P. marinus} procurement, and Grigoriy Losyev from the Brigham and Women's Hospital (BWH) Flow Core for assistance with flow cytometry and fluorescence-activated cell sorting (FACS). We acknowledge the animals used in this study and recognize their essential contribution to the advancement of scientific knowledge. All animal procedures were conducted in accordance with institutional and ethical guidelines.
 
 \section*{Declarations}
 
 \textbf{Funding}\par
-This work was funded by National Institutes of Health grants R35GM146586, P20GM13045, P30CA023108 (HRF) and XXX.
+This work was funded by National Institutes of Health grants R35GM146586, P20GM13045, and P30CA023108 (HRF); AI139538, AI169619, AI170715, AI158811, and AI165072 (DRW); F31AI186232 (JWC); support from the Philip and Susan Ragon Foundation and The Hypothesis Fund; the Brigham Research Institute President's Scholar Award GR0128220 (DRW); and the NSF Graduate Research Fellowship DGE 2140743 (JWC).
 
 \textbf{Competing interests}\par
 The authors declare no competing interests.
 
-%\textbf{Ethics approval and consent to participate}\par
-% This section is intentionally omitted in the preprint until the final approval language is provided.
+\textbf{Ethics approval and consent to participate}\par
+All animal procedures were approved by the Brigham and Women's Hospital Institutional Animal Care and Use Committee under protocol 2023N000131.
 
 %\textbf{Consent for publication}\par
 %Not applicable.

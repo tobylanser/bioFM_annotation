@@ -10,8 +10,29 @@ import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 import seaborn as sns
+
+
+def save_axis_panel(fig, ax, out_png: Path, x_expand: float = 1.03, y_expand: float = 1.08) -> None:
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    bbox = ax.get_tightbbox(renderer).expanded(x_expand, y_expand)
+    bbox = bbox.transformed(fig.dpi_scale_trans.inverted())
+    fig.savefig(out_png, dpi=300, bbox_inches=bbox)
+
+
+def tradeoff_label_offsets(
+    tradeoff: pd.DataFrame,
+) -> tuple[dict[int, float], dict[float, float], dict[int, float], dict[float, float]]:
+    min_lengths = sorted(int(v) for v in tradeoff["min_aa_length"].unique())
+    thresholds = sorted(float(v) for v in tradeoff["threshold"].unique())
+    length_x = dict(zip(min_lengths, np.linspace(-0.0012, 0.0012, len(min_lengths))))
+    threshold_x = dict(zip(thresholds, np.linspace(-0.0032, 0.0032, len(thresholds))))
+    length_y = dict(zip(min_lengths, np.linspace(0.002, -0.002, len(min_lengths))))
+    threshold_y = dict(zip(thresholds, np.linspace(0.0025, -0.0035, len(thresholds))))
+    return length_x, threshold_x, length_y, threshold_y
 
 
 def plot_tradeoff(df: pd.DataFrame, strict_row: pd.Series, out_png: Path) -> None:
@@ -29,6 +50,20 @@ def plot_tradeoff(df: pd.DataFrame, strict_row: pd.Series, out_png: Path) -> Non
         palette="RdBu_r",
         ax=axes[0],
     )
+    length_x, threshold_x, length_y, threshold_y = tradeoff_label_offsets(tradeoff)
+    for _, row in tradeoff.sort_values(["min_aa_length", "threshold"]).iterrows():
+        dx = length_x[int(row["min_aa_length"])] + threshold_x[float(row["threshold"])]
+        dy = length_y[int(row["min_aa_length"])] + threshold_y[float(row["threshold"])]
+        axes[0].text(
+            row["added_model_hit_precision"] + dx,
+            row["withheld_gene_recall"] + dy,
+            f"{int(row['min_aa_length'])} aa",
+            fontsize=8.5,
+            fontweight="bold",
+            alpha=0.85,
+            ha="left" if dx >= 0 else "right",
+            va="bottom" if dy >= 0 else "top",
+        )
     axes[0].set_xlabel("Added-model hit precision")
     axes[0].set_ylabel("Withheld-gene recall")
     axes[0].set_title("Merged Rescue Precision-Recall Tradeoff", fontweight="bold")
@@ -72,6 +107,8 @@ def plot_tradeoff(df: pd.DataFrame, strict_row: pd.Series, out_png: Path) -> Non
         axes[1].text(i, value + 0.02, f"{value:.3f}", ha="center", va="bottom", fontsize=9)
 
     plt.tight_layout()
+    save_axis_panel(fig, axes[0], out_png.with_name(f"{out_png.stem}_scatter.png"))
+    save_axis_panel(fig, axes[1], out_png.with_name(f"{out_png.stem}_bar.png"))
     plt.savefig(out_png, dpi=300, bbox_inches="tight")
     plt.close()
 
@@ -163,7 +200,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--rescue-summary-csv", required=True)
     parser.add_argument("--raw-genomic-csv", required=True)
-    parser.add_argument("--strict-threshold", type=float, default=0.9751)
+    parser.add_argument("--strict-threshold", type=float, default=0.9745)
     parser.add_argument("--strict-min-aa", type=int, default=100)
     parser.add_argument("--strict-csv", required=True)
     parser.add_argument("--tradeoff-png", required=True)

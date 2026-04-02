@@ -1,6 +1,6 @@
 """
 Doublet and ambient RNA analysis for the current four-cluster immune atlas.
-Tests whether the iron-associated lymphoid states are better explained by
+Tests whether the iron-associated VLR-linked states are better explained by
 technical artifact (doublets or ambient RNA contamination) or by coherent
 co-expression within the same cells.
 
@@ -45,7 +45,7 @@ cluster_labels = {
     '0': 'T-like',
     '1': 'B-like',
     '2': 'Oxidative iron-handling',
-    '3': 'Iron-associated lymphoid',
+    '3': 'Iron-associated VLR-linked',
 }
 
 

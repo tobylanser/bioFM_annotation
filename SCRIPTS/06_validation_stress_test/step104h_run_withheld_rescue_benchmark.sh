@@ -21,6 +21,10 @@ fi
 
 conda activate esm2_env
 
+# Keep the embedding stage robust even if esm2_env is missing Biopython on a
+# given node image.
+python -c "import Bio" 2>/dev/null || python -m pip install biopython
+
 LAB_DIR="${PROJECT_HOME}"
 VAL_DIR="${PROJECT_LAB}/validation_stress_test"
 RUN_TAG="${RUN_TAG:-cfgfix_20260316}"
@@ -32,7 +36,8 @@ mkdir -p "${WITHHELD_DIR}"
 
 TRUTH_GTF="${VAL_DIR}/Danio_rerio.GRCz11.113.gtf"
 POST_DIR="${POST_DIR:-${VAL_DIR}/masked_postprocessed_${RUN_TAG}}"
-EVO2_GTF="${EVO2_GTF:-${POST_DIR}/evo2_masked_postprocessed.gtf}"
+# step104f/postprocess_masked_predictions.py writes evo2_masked.gtf
+EVO2_GTF="${EVO2_GTF:-${POST_DIR}/evo2_masked.gtf}"
 EVO2_FASTA="${EVO2_FASTA:-${POST_DIR}/evo2_masked.proteins.fa}"
 EVO2_EMB="${EVO2_EMB:-${WITHHELD_DIR}/evo2_masked_embeddings.pt}"
 TRUTH_EMB="/dartfs-hpc/scratch/f007z2t/lamprey_annotation/esm2_results/new_species/zebrafish_UP000000437_embeddings.pt"

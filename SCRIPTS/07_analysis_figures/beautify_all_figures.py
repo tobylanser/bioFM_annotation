@@ -4,6 +4,8 @@ and improved typography for publication quality
 """
 import matplotlib.pyplot as plt
 import matplotlib as mpl
+import matplotlib.patheffects as pe
+from matplotlib.patches import FancyBboxPatch
 import seaborn as sns
 import pandas as pd
 import numpy as np
@@ -46,19 +48,19 @@ def set_publication_style():
         'figure.dpi': 300,
         'savefig.dpi': 300,
         'savefig.bbox': 'tight',
-        'savefig.pad_inches': 0.1,
+        'savefig.pad_inches': 0.01,
 
         # Font
         'font.family': 'sans-serif',
         'font.sans-serif': ['Arial', 'Helvetica', 'DejaVu Sans'],
-        'font.size': 11,
-        'axes.labelsize': 12,
-        'axes.titlesize': 14,
+        'font.size': 14,
+        'axes.labelsize': 16,
+        'axes.titlesize': 18,
         'axes.titleweight': 'bold',
-        'xtick.labelsize': 10,
-        'ytick.labelsize': 10,
-        'legend.fontsize': 10,
-        'legend.title_fontsize': 11,
+        'xtick.labelsize': 14,
+        'ytick.labelsize': 14,
+        'legend.fontsize': 13,
+        'legend.title_fontsize': 14,
 
         # Axes
         'axes.linewidth': 1.2,
@@ -143,11 +145,14 @@ def classify_origin(row):
     return 'Unclassified'
 
 
-def clean_pathway_label(name, width=None):
+def clean_pathway_label(name, width=None, replacements=None):
     label = str(name)
     label = label.replace('REACTOME_', '')
     label = label.split(' R-')[0]
     label = label.replace('_', ' ').strip().title()
+    if replacements:
+        for source, target in replacements.items():
+            label = label.replace(source, target)
     if width is not None:
         label = textwrap.fill(label, width=width)
     return label
@@ -157,6 +162,47 @@ IMMUNE_PATHWAY_PATTERN = (
     r'Immune|Interferon|Toll|B cell|TCR|Dectin|Interleukin|Cytokine|Complement|Fc|'
     r'Antigen|CD28|Neutrophil|MHC|Leukocyte|Lymphocyte|Macrophage|Immunoglob'
 )
+
+
+IMMUNE_PATHWAY_LABEL_ALIASES = {
+    'REACTOME_CLEC7A_DECTIN_1_SIGNALING': 'Dectin-1 label\n(PSMC3/SEM1)',
+    'REACTOME_CROSS_PRESENTATION_OF_SOLUBLE_EXOGENOUS_ANTIGENS_ENDOSOMES':
+        'Cross-presentation label\n(PSMC3/SEM1)',
+    'REACTOME_DECTIN_1_MEDIATED_NONCANONICAL_NF_KB_SIGNALING':
+        'Dectin-1 noncanonical\nlabel (PSMC3/SEM1)',
+    'REACTOME_DOWNSTREAM_TCR_SIGNALING': 'TCR label\n(PSMC3/SEM1)',
+    'REACTOME_TCR_SIGNALING': 'TCR signaling label\n(PSMC3/SEM1)',
+    'REACTOME_FC_EPSILON_RECEPTOR_FCERI_SIGNALING': 'FcERI label\n(PSMC3/SEM1)',
+    'REACTOME_FCERI_MEDIATED_NF_KB_ACTIVATION': 'FcERI-NF-kB label\n(PSMC3/SEM1)',
+    'REACTOME_DOWNSTREAM_SIGNALING_EVENTS_OF_B_CELL_RECEPTOR_BCR':
+        'BCR label\n(PSMC3/SEM1)',
+    'REACTOME_INTERLEUKIN_1_SIGNALING': 'IL-1 label\n(PSMC3/SEM1)',
+    'REACTOME_INTERLEUKIN_1_FAMILY_SIGNALING': 'IL-1 family label\n(PSMC3/SEM1/PTPN6)',
+    'REACTOME_DECTIN_2_FAMILY': 'Dectin-2 family\n(MUC-like hits)',
+    'REACTOME_NEUTROPHIL_DEGRANULATION': 'Neutrophil\ndegranulation',
+    'REACTOME_INTERFERON_SIGNALING': 'IFN signaling\n(IFI44L/PTPN6)',
+    'REACTOME_INTERLEUKIN_4_AND_INTERLEUKIN_13_SIGNALING': 'IL-4 / IL-13\n(MCL1/MUC1)',
+    'REACTOME_ANTIGEN_ACTIVATES_B_CELL_RECEPTOR_BCR_LEADING_TO_GENERATION_OF_SECOND_MESSENGERS':
+        'BCR 2nd messengers\n(single-gene label)',
+    'REACTOME_ANTIGEN_PROCESSING_CROSS_PRESENTATION': 'Ag processing /\ncross-presentation',
+    'REACTOME_CLASS_I_MHC_MEDIATED_ANTIGEN_PROCESSING_PRESENTATION':
+        'Ag processing /\nMHC-I label',
+}
+
+def immune_pathway_display_label(name, width=None):
+    if name in IMMUNE_PATHWAY_LABEL_ALIASES:
+        return IMMUNE_PATHWAY_LABEL_ALIASES[name]
+    pathway_replacements = {
+        'Interleukin': 'IL',
+        'Interferon': 'IFN',
+        'Signaling': 'Sig.',
+        'Dependent': 'Dep.',
+        'Mediated': 'Med.',
+        'Antigen Presentation': 'Ag Presentation',
+        'Cross Presentation': 'Cross-presentation',
+        'Immune System': 'Immune',
+    }
+    return clean_pathway_label(name, width=width, replacements=pathway_replacements)
 
 
 def distribute_label_positions(values, min_sep=0.006, lower=0.84, upper=1.0):
@@ -184,7 +230,7 @@ def beautify_fig1b():
     """Gene discovery across annotation methods - stacked composition emphasis"""
     print("Generating beautified Figure 1B...")
 
-    fig, ax = plt.subplots(figsize=(8, 6))
+    fig, ax = plt.subplots(figsize=(8.6, 6.4))
 
     # Core counts for the frozen manuscript structural catalog.
     if FULL_RESCUE_CSV.exists():
@@ -208,18 +254,19 @@ def beautify_fig1b():
 
     # Value labels
     ax.text(0, ensembl + 500, f'{ensembl:,}', ha='center', va='bottom',
-            fontsize=12, fontweight='bold', color='#333333')
+            fontsize=15.2, fontweight='bold', color='#333333')
     ax.text(1, combined + 500, f'{combined:,}', ha='center', va='bottom',
-            fontsize=12, fontweight='bold', color='#333333')
+            fontsize=15.2, fontweight='bold', color='#333333')
     ax.text(1, ensembl + evo2_novel/2, f'+{evo2_novel:,}', ha='center',
-            va='center', fontsize=11, fontweight='bold', color='#333333')
+            va='center', fontsize=14.0, fontweight='bold', color='#333333')
 
-    ax.set_ylabel('Protein-Coding Gene Models', fontsize=13, fontweight='bold')
-    ax.set_title('Structural Catalog Composition', fontsize=15, fontweight='bold', pad=15)
+    ax.set_ylabel('Protein-Coding Gene Models', fontsize=16.5, fontweight='bold')
+    ax.set_title('Structural Catalog Composition', fontsize=19.0, fontweight='bold', pad=15)
     ax.set_ylim(0, max(36000, int(combined * 1.15)))
     ax.grid(axis='y', alpha=0.3)
     ax.set_axisbelow(True)
-    ax.legend(loc='upper left', frameon=True)
+    ax.tick_params(axis='both', labelsize=14.8)
+    ax.legend(loc='upper left', frameon=True, fontsize=13.8)
 
     plt.tight_layout()
     plt.savefig(OUT_DIR / "fig1_panel_b_counts.png", dpi=300, bbox_inches='tight')
@@ -239,7 +286,7 @@ def beautify_fig1c():
     ens_scores = pd.to_numeric(df_ens['human_score'], errors='coerce').dropna()
     evo_scores = pd.to_numeric(df_evo['human_score'], errors='coerce').dropna()
 
-    fig, ax = plt.subplots(1, 1, figsize=(7.8, 5.1))
+    fig, ax = plt.subplots(1, 1, figsize=(8.5, 5.8))
 
     ax.hist(
         ens_scores,
@@ -275,16 +322,17 @@ def beautify_fig1c():
         0.965,
         ymax * 0.80,
         f'{above_floor_frac*100:.1f}% >= vertebrate floor\n({above_floor_n:,} / {len(evo_scores):,})',
-        fontsize=9.6,
+        fontsize=12.8,
         ha='left',
         va='top',
         bbox=dict(boxstyle='round,pad=0.35', facecolor='white', alpha=0.86, edgecolor='#777777'),
     )
 
-    ax.set_xlabel('ESM-2 cosine similarity to Human', fontsize=12, fontweight='bold')
-    ax.set_ylabel('Count', fontsize=12, fontweight='bold')
-    ax.set_title('Structural Score Distribution: Ensembl vs Evo2', fontsize=13, fontweight='bold')
-    ax.legend(loc='upper left', frameon=True, fontsize=9)
+    ax.set_xlabel('ESM-2 cosine similarity to Human', fontsize=16.0, fontweight='bold')
+    ax.set_ylabel('Count', fontsize=16.0, fontweight='bold')
+    ax.set_title('Structural Score Distribution: Ensembl vs Evo2', fontsize=18.0, fontweight='bold')
+    ax.tick_params(axis='both', labelsize=14.2)
+    ax.legend(loc='upper left', frameon=True, fontsize=12.8)
     ax.set_xlim(0.70, 1.01)
     ax.grid(True, alpha=0.28)
     plt.tight_layout()
@@ -314,7 +362,7 @@ def beautify_fig2a():
         'Unclassified': DARK_PASTELS['warm_grey']
     }
 
-    fig, ax = plt.subplots(figsize=(10, 6.3))
+    fig, ax = plt.subplots(figsize=(10.8, 6.9))
     order = ['Bilaterian Core', 'Vertebrate Innovation', 'Lamprey-Specific', 'Unclassified']
     items = [o for o in order if group_counts.get(o, 0) > 0 or locus_counts.get(o, 0) > 0]
     x = np.arange(len(items))
@@ -346,35 +394,37 @@ def beautify_fig2a():
         h = bar.get_height()
         ax.text(bar.get_x() + bar.get_width()/2, h + 350,
                 f'{int(h):,}', ha='center', va='bottom',
-                fontsize=11, fontweight='bold', color='#333333')
+                fontsize=14.4, fontweight='bold', color='#333333')
     for bar in locus_bars:
         h = bar.get_height()
         ax.text(bar.get_x() + bar.get_width()/2, h + 350,
                 f'{int(h):,}', ha='center', va='bottom',
-                fontsize=10, color='#444444')
+                fontsize=13.2, color='#444444')
 
     total_groups = int(sum(group_counts.get(o, 0) for o in items))
     total_loci = int(sum(locus_counts.get(o, 0) for o in items))
-    ax.set_ylabel("Count", fontsize=13, fontweight='bold')
+    ax.set_ylabel("Count", fontsize=16.5, fontweight='bold')
     ax.set_title(
         f"Evolutionary Stratification of Structural Orthology Calls",
-        fontsize=15,
+        fontsize=19.0,
         fontweight='bold',
-        pad=15,
+        pad=30,
     )
     ax.text(
         0.02,
-        1.01,
+        1.03,
         f"Collapsed view: {total_groups:,} unique ortholog groups supported by {total_loci:,} annotated loci",
         transform=ax.transAxes,
-        fontsize=9.3,
+        fontsize=12.6,
         color='#555555',
+        va='bottom',
     )
     ax.set_ylim(0, max([locus_counts.get(o, 0) for o in items]) * 1.17)
     ax.set_xticks(x)
-    ax.set_xticklabels(items, rotation=15, ha='right')
+    ax.set_xticklabels(items, rotation=15, ha='right', fontsize=14.2)
+    ax.tick_params(axis='y', labelsize=14.2)
     ax.grid(axis='y', alpha=0.3)
-    ax.legend(frameon=True, loc='upper right')
+    ax.legend(frameon=True, loc='upper right', fontsize=13.4)
     plt.tight_layout()
     plt.savefig(OUT_DIR / "fig2_panel_a_stratification.png", dpi=300, bbox_inches='tight')
     print(f"Saved: {OUT_DIR / 'fig2_panel_a_stratification.png'}")
@@ -403,7 +453,7 @@ def beautify_fig2b():
         'Unclassified': DARK_PASTELS['warm_grey'],
     }
 
-    fig, ax = plt.subplots(figsize=(8.4, 6.2))
+    fig, ax = plt.subplots(figsize=(9.6, 7.0))
 
     for origin in ['Bilaterian Core', 'Vertebrate Innovation', 'Lamprey-Specific', 'Unclassified']:
         sub = plot_df[plot_df['origin'] == origin]
@@ -412,7 +462,7 @@ def beautify_fig2b():
         ax.scatter(
             sub['octopus_score'],
             sub['vertebrate_mean'],
-            s=11 if origin != 'Unclassified' else 7,
+            s=10,
             c=origin_colors[origin],
             alpha=0.34 if origin != 'Unclassified' else 0.20,
             linewidths=0,
@@ -468,7 +518,7 @@ def beautify_fig2b():
             x + 0.009,
             y_lab,
             name,
-            fontsize=8.4,
+            fontsize=10.8,
             fontweight='bold',
             color='#222222',
             bbox=dict(boxstyle='round,pad=0.18', facecolor='white', edgecolor='none', alpha=0.82),
@@ -477,11 +527,11 @@ def beautify_fig2b():
 
     region_bbox = dict(boxstyle='round,pad=0.18', facecolor='white', edgecolor='none', alpha=0.72)
     ax.text(0.989, 1.0045, 'Bilaterian core', ha='center', va='top',
-            fontsize=9, fontweight='bold', color=DARK_PASTELS['mauve'], bbox=region_bbox)
+            fontsize=11.5, fontweight='bold', color=DARK_PASTELS['mauve'], bbox=region_bbox)
     ax.text(0.938, 0.994, 'Vertebrate-biased', ha='center', va='top',
-            fontsize=9, fontweight='bold', color=DARK_PASTELS['sage_green'], bbox=region_bbox)
+            fontsize=11.5, fontweight='bold', color=DARK_PASTELS['sage_green'], bbox=region_bbox)
     ax.text(0.927, 0.935, 'Diverged / ambiguous', ha='center', va='center',
-            fontsize=9, fontweight='bold', color=DARK_PASTELS['steel_blue'], bbox=region_bbox)
+            fontsize=11.5, fontweight='bold', color=DARK_PASTELS['steel_blue'], bbox=region_bbox)
 
     # Cladogram inset: Octopus outgroup, Lamprey query lineage, then Shark and
     # the bony-vertebrate split between Zebrafish and Human.
@@ -511,16 +561,16 @@ def beautify_fig2b():
     for label, tx, ty, color in tip_points:
         inset.scatter([tx], [ty], s=28, color=color, edgecolors='#333333', linewidths=0.5, zorder=3)
         if label == 'Lamprey':
-            inset.text(tx, ty - 0.060, label, fontsize=8.1, va='top', ha='center')
+            inset.text(tx, ty - 0.060, "Sea lamprey", fontsize=12.8, va='top', ha='center')
         else:
-            inset.text(tx + 0.03, ty, label, fontsize=8.1, va='center')
-    inset.text(0.03, 0.90, 'Phylogenetic anchors', fontsize=8.6, fontweight='bold')
-    inset.text(0.54, 0.75, 'Gnathostomes', fontsize=7.5, color='#555555')
-    inset.text(0.02, 0.05, 'Outgroup', fontsize=7.4, color='#555555')
+            inset.text(tx + 0.03, ty, label, fontsize=12.8, va='center')
+    inset.text(0.03, 0.90, 'Phylogenetic anchors', fontsize=13.5, fontweight='bold')
+    inset.text(0.54, 0.75, 'Gnathostomes', fontsize=11.6, color='#555555')
+    inset.text(0.02, 0.05, 'Outgroup', fontsize=11.4, color='#555555')
 
-    ax.set_title("Phylogenetic Structural Space of Lamprey Genes", fontsize=15, fontweight='bold', pad=12)
-    ax.set_xlabel("Octopus structural similarity\n(invertebrate anchor)", fontsize=12, fontweight='bold')
-    ax.set_ylabel("Mean vertebrate structural similarity\n(Human, Zebrafish, Shark)", fontsize=12, fontweight='bold')
+    ax.set_title("Phylogenetic Structural Space of Sea Lamprey Genes", fontsize=20.0, fontweight='bold', pad=12)
+    ax.set_xlabel("Octopus structural similarity\n(invertebrate anchor)", fontsize=17.0, fontweight='bold')
+    ax.set_ylabel("Mean vertebrate structural similarity\n(Human, Zebrafish, Shark)", fontsize=17.0, fontweight='bold')
     ax.set_xlim(0.82, 1.005)
     ax.set_ylim(0.90, 1.005)
     from matplotlib.lines import Line2D
@@ -538,13 +588,14 @@ def beautify_fig2b():
         handles=legend_handles,
         loc='lower right',
         frameon=True,
-        fontsize=9.2,
+        fontsize=14.0,
         title='Point color',
-        title_fontsize=9.5,
+        title_fontsize=14.2,
         facecolor='white',
         edgecolor='#BBBBBB',
         framealpha=0.98,
     )
+    ax.tick_params(axis='both', labelsize=14.4)
     ax.grid(True, alpha=0.25)
     plt.tight_layout()
     plt.savefig(OUT_DIR / "fig2_panel_b_phylo_space.png", dpi=300, bbox_inches='tight')
@@ -555,72 +606,149 @@ def beautify_fig2b():
 # FIGURE 2C: Pathway Conservation
 # ============================================================================
 def beautify_fig2c():
-    """Main-text immune-focused pathway enrichment lollipop."""
+    """Immune pathway panel collapsed by shared lamprey driver modules."""
     print("Generating beautified Figure 2C...")
 
-    if not PATHWAY_CSV.exists():
-        print(f"  SKIPPED - {PATHWAY_CSV} not found")
+    driver_review = BASE_DIR / "RESULTS" / "tables" / "pathway_label_driver_review_20260328.tsv"
+    if not driver_review.exists():
+        print(f"  SKIPPED - {driver_review} not found")
         return
 
-    df = pd.read_csv(PATHWAY_CSV)
-    if 'Database' in df.columns:
-        df = df[df['Database'] == 'Reactome']
-    if 'Pathway' not in df.columns:
-        print("  SKIPPED - pathway table missing Pathway column")
-        return
-
-    df = df[df['Pathway'].str.contains(IMMUNE_PATHWAY_PATTERN, case=False, na=False)].copy()
+    df = pd.read_csv(driver_review, sep='	')
     if df.empty:
-        print("  SKIPPED - no immune-related pathways matched")
+        print("  SKIPPED - pathway driver review table is empty")
         return
 
-    top_up = df[df['Direction'] == 'Up'].sort_values('FDR').head(10).copy()
-    top_down = df[df['Direction'] == 'Down'].sort_values('FDR').head(10).copy()
-    plot_data = pd.concat([top_down, top_up])
+    grouped = (
+        df.groupby(['direction', 'mapped_human_hits'], as_index=False)
+        .agg(
+            best_fdr=('fdr', 'min'),
+            n_labels=('pathway', 'size'),
+            representative_pathway=('pathway', 'first'),
+            interpretation=('interpretation', 'first'),
+        )
+    )
+    grouped['log_fdr'] = -np.log10(grouped['best_fdr'].clip(lower=1e-50))
 
-    plot_data['LogFDR'] = -np.log10(plot_data['FDR'].clip(lower=1e-50))
-    plot_data['SignedLogFDR'] = plot_data['LogFDR'] * np.where(plot_data['Direction'] == 'Up', 1, -1)
-    plot_data = plot_data.sort_values('SignedLogFDR')
+    module_titles = {
+        'PSMC3;SEM1': 'Proteasome-linked',
+        'FGB;PSMC3;SEC61B;SEM1': 'Antigen-processing',
+        'ASB17;CDC26;FGB;PSMC3;RBBP6;SEC61B;SEM1': 'Broad protein-processing',
+        'MUC1;MUC21;MUC3A;MUC7': 'Mucin-linked',
+        'IFI44L;PTPN6;TUBA4B': 'Interferon-linked',
+        'MCL1;MUC1': 'Cytokine overlap',
+    }
 
-    # Shorten and wrap pathway names for print-scale readability.
-    plot_data['Pathway_Short'] = plot_data['Pathway'].str.replace(r'^REACTOME_', '', regex=True)
-    plot_data['Pathway_Short'] = plot_data['Pathway_Short'].str.replace(r'\\s*R-HSA-\\d+\\s*$', '', regex=True).str.strip()
-    plot_data['Pathway_Short'] = plot_data['Pathway_Short'].str.replace('_', ' ')
-    plot_data['Pathway_Short'] = plot_data['Pathway_Short'].apply(lambda x: textwrap.fill(x.title(), width=34))
+    def format_driver_text(gene_string):
+        genes = gene_string.split(';')
+        return textwrap.fill('drivers: ' + ', '.join(genes), width=27)
 
-    fig, ax = plt.subplots(figsize=(9.2, 8.2))
-    y_pos = np.arange(len(plot_data))
+    grouped['module_title'] = grouped['mapped_human_hits'].map(module_titles).fillna('Shared driver module')
+    grouped['driver_text'] = grouped['mapped_human_hits'].map(format_driver_text)
 
-    # Lollipop stems
-    ax.hlines(y=y_pos, xmin=0, xmax=plot_data['SignedLogFDR'],
-              color=DARK_PASTELS['warm_grey'], alpha=0.4, linewidth=1.5)
-
-    colors = [DARK_PASTELS['muted_coral'] if d == 'Up' else DARK_PASTELS['muted_teal']
-              for d in plot_data['Direction']]
-    sizes = plot_data['NGenes'].clip(upper=200) * 2.5
-    ax.scatter(plot_data['SignedLogFDR'], y_pos, c=colors, s=sizes,
-               zorder=5, alpha=0.85, edgecolors='#333333', linewidth=0.5)
-
-    ax.set_yticks(y_pos)
-    ax.set_yticklabels(plot_data['Pathway_Short'], fontsize=9)
-    ax.set_xlabel("← Divergent (Down)   |   Conserved (Up) →\n-log10(FDR)",
-                  fontsize=12, fontweight='bold')
-    ax.set_title("Immune-Related Reactome Pathway Conservation in Lamprey", fontsize=15, fontweight='bold', pad=15)
-    ax.axvline(0, color='#333333', linestyle='-', linewidth=1.2, alpha=0.6)
-    ax.grid(axis='x', alpha=0.3)
-    ax.text(0.02, 1.01, "Top 10 immune pathways per direction", transform=ax.transAxes,
-            fontsize=9, color='#555555')
-
-    from matplotlib.lines import Line2D
-    legend_elements = [
-        Line2D([0], [0], marker='o', color='w', markerfacecolor=DARK_PASTELS['muted_coral'],
-               markersize=10, label='Conserved (Up)', markeredgecolor='#333333'),
-        Line2D([0], [0], marker='o', color='w', markerfacecolor=DARK_PASTELS['muted_teal'],
-               markersize=10, label='Divergent (Down)', markeredgecolor='#333333'),
+    fig = plt.figure(figsize=(14.0, 8.6))
+    outer = fig.add_gridspec(1, 2, wspace=0.18)
+    direction_specs = [
+        ('Down', outer[0], 'Divergent-side modules', DARK_PASTELS['muted_teal']),
+        ('Up', outer[1], 'Conserved-side modules', DARK_PASTELS['muted_coral']),
     ]
-    ax.legend(handles=legend_elements, loc='upper left', bbox_to_anchor=(1.02, 1), frameon=True)
 
-    plt.tight_layout()
+    for direction, slot, subtitle, color in direction_specs:
+        inner = slot.subgridspec(1, 2, width_ratios=[2.55, 1.15], wspace=0.03)
+        label_ax = fig.add_subplot(inner[0])
+        bar_ax = fig.add_subplot(inner[1], sharey=label_ax)
+
+        sub = grouped[grouped['direction'] == direction].copy()
+        sub = sub.sort_values('log_fdr', ascending=False).reset_index(drop=True)
+        y = np.arange(len(sub))
+        sizes = 210 + sub['n_labels'] * 115
+        max_x = max(sub['log_fdr'].max() * 1.20, 2.0)
+
+        label_ax.set_title(subtitle, fontsize=19.4, fontweight='bold', pad=18, color='#333333')
+        label_ax.set_xlim(0, 1)
+        label_ax.set_ylim(-0.55, len(sub) - 0.45)
+        label_ax.invert_yaxis()
+        label_ax.axis('off')
+
+        bar_ax.set_xlim(0, max_x)
+        bar_ax.set_ylim(-0.55, len(sub) - 0.45)
+        bar_ax.invert_yaxis()
+        bar_ax.grid(axis='x', alpha=0.22)
+        bar_ax.tick_params(axis='x', labelsize=13.8)
+        bar_ax.tick_params(axis='y', left=False, labelleft=False)
+        bar_ax.set_xlabel('-log10(best FDR)', fontsize=15.6, fontweight='bold')
+        bar_ax.spines['left'].set_visible(False)
+
+        for yi, row in sub.iterrows():
+            card = FancyBboxPatch(
+                (0.02, yi - 0.33),
+                0.94,
+                0.66,
+                boxstyle='round,pad=0.02,rounding_size=0.045',
+                linewidth=1.1,
+                edgecolor='#B7B7B7',
+                facecolor=mpl.colors.to_rgba(color, 0.14),
+                transform=label_ax.get_yaxis_transform(),
+                clip_on=False,
+            )
+            label_ax.add_patch(card)
+            label_ax.text(
+                0.055,
+                yi - 0.14,
+                row['module_title'],
+                transform=label_ax.get_yaxis_transform(),
+                va='center',
+                ha='left',
+                fontsize=15.8,
+                fontweight='bold',
+                color='#333333',
+            )
+            label_ax.text(
+                0.055,
+                yi + 0.08,
+                row['driver_text'],
+                transform=label_ax.get_yaxis_transform(),
+                va='center',
+                ha='left',
+                fontsize=12.4,
+                color='#555555',
+                linespacing=1.15,
+            )
+            label_ax.text(
+                0.935,
+                yi - 0.14,
+                f"{int(row['n_labels'])} label" + ('' if int(row['n_labels']) == 1 else 's'),
+                transform=label_ax.get_yaxis_transform(),
+                va='center',
+                ha='right',
+                fontsize=11.8,
+                color='#333333',
+                bbox=dict(
+                    boxstyle='round,pad=0.22',
+                    facecolor='white',
+                    edgecolor='#B7B7B7',
+                    linewidth=0.9,
+                ),
+            )
+
+        bar_ax.hlines(y, 0, sub['log_fdr'], color=color, alpha=0.55, linewidth=4.6)
+        bar_ax.scatter(sub['log_fdr'], y, s=sizes, color=color, edgecolors='#333333', linewidths=0.9, zorder=3)
+
+        for yi, row in sub.iterrows():
+            label = f"{row['log_fdr']:.1f}"
+            bar_ax.text(
+                row['log_fdr'],
+                yi - 0.28,
+                label,
+                va='bottom',
+                ha='center',
+                fontsize=12.4,
+                color='#222222',
+                fontweight='bold',
+                zorder=4,
+            )
+
+    fig.subplots_adjust(left=0.04, right=0.985, top=0.90, bottom=0.10)
     plt.savefig(OUT_DIR / "fig2_panel_c_pathways.png", dpi=300, bbox_inches='tight')
     print(f"Saved: {OUT_DIR / 'fig2_panel_c_pathways.png'}")
     plt.close()
@@ -716,8 +844,10 @@ def beautify_fig2d():
     df = df.sort_values(['FoldNumeric', 'Combined_Total_Count'], ascending=[True, True])
     df['Label'] = df['Gene_Family'].apply(lambda x: textwrap.fill(x.replace(' & ', ' + '), width=26))
 
-    fig, ax = plt.subplots(figsize=(9.8, 5.9))
+    fig, ax = plt.subplots(figsize=(16.0, 10.0))
     y = np.arange(len(df))
+    max_total = float(df['Combined_Total_Count'].max())
+    x_margin = max(12.0, max_total * 0.08)
 
     ax.barh(
         y,
@@ -739,8 +869,8 @@ def beautify_fig2d():
 
     for yi, (_, row) in enumerate(df.iterrows()):
         total = int(row['Combined_Total_Count'])
-        ax.text(total + max(df['Combined_Total_Count']) * 0.015, yi, f"{row['Fold_Increase']}",
-                va='center', fontsize=9.6, fontweight='bold', color='#333333')
+        ax.text(total + max_total * 0.012, yi, f"{row['Fold_Increase']}",
+                va='center', fontsize=15.2, fontweight='bold', color='#333333')
         if int(row['Evo2_Novel_Rescued']) > 0:
             ax.text(
                 int(row['Ensembl_Baseline_Count']) + int(row['Evo2_Novel_Rescued']) / 2,
@@ -748,21 +878,23 @@ def beautify_fig2d():
                 f"+{int(row['Evo2_Novel_Rescued']):,}",
                 ha='center',
                 va='center',
-                fontsize=8.8,
+                fontsize=13.6,
                 color='white',
                 fontweight='bold',
             )
 
     ax.set_yticks(y)
-    ax.set_yticklabels(df['Label'], fontsize=10)
-    ax.set_xlabel('Family size in the Ensembl + Evo2 structural catalog', fontsize=12, fontweight='bold')
-    ax.set_title('Immune Family Expansion After Structural Rescue', fontsize=15, fontweight='bold', pad=12)
-    ax.text(0.02, 1.01, 'Right-side labels show fold increase relative to Ensembl baseline',
-            transform=ax.transAxes, fontsize=9, color='#555555')
+    ax.set_yticklabels(df['Label'], fontsize=15.2)
+    ax.set_xlabel('Family size in the Ensembl + Evo2 structural catalog', fontsize=17.2, fontweight='bold')
+    ax.set_title('Immune Family Expansion After Structural Rescue', fontsize=20.0, fontweight='bold', pad=30)
+    ax.text(0.02, 1.015, 'Right-side labels show fold increase relative to Ensembl baseline',
+            transform=ax.transAxes, fontsize=13.4, color='#555555', va='bottom')
     ax.grid(axis='x', alpha=0.25)
-    ax.legend(frameon=True, loc='lower right')
+    ax.tick_params(axis='x', labelsize=14.4)
+    ax.legend(frameon=True, loc='lower right', fontsize=13.2)
+    ax.set_xlim(0, max_total + x_margin)
 
-    plt.tight_layout()
+    fig.subplots_adjust(left=0.23, right=0.985, top=0.86, bottom=0.11)
     plt.savefig(OUT_DIR / "fig2_panel_d_immune_family_expansion.png", dpi=300, bbox_inches='tight')
     print(f"Saved: {OUT_DIR / 'fig2_panel_d_immune_family_expansion.png'}")
     plt.close()
@@ -855,16 +987,17 @@ def beautify_fig3a():
     }
 
     category_colors = {
-        'Bilaterian Core': ['#7A6FA8', '#9B7FA8', '#B29BC5'],
+        'Bilaterian Core': ['#5B7C99', '#B57281', '#A68C4A'],
         'Immune Shift': ['#7FA884', '#5B7C99', '#B57281'],
         'Receptor / Sensory Divergence': ['#C08974', '#D4918B', '#6FA8A8'],
     }
+    line_styles = ['-', '--', ':']
+    markers = ['o', 's', '^']
 
     x = np.arange(4)
     species = ['Octopus', 'Shark', 'Zebrafish', 'Human']
-    fig, axes = plt.subplots(1, 3, figsize=(16.2, 4.9), sharey=True, gridspec_kw={'wspace': 0.18})
 
-    for ax, (category, names) in zip(axes, curated.items()):
+    def draw_single_category(ax, category, names, shared_ylim=(0.84, 1.005), add_ylabel=False):
         palette = category_colors[category]
         end_rows = []
         for idx, (pathway, display_label) in enumerate(names):
@@ -881,9 +1014,10 @@ def beautify_fig3a():
             ax.plot(
                 x,
                 scores,
-                marker='o',
-                markersize=5,
+                marker=markers[idx % len(markers)],
+                markersize=6.6,
                 linewidth=2.2,
+                linestyle=line_styles[idx % len(line_styles)],
                 color=palette[idx % len(palette)],
                 alpha=0.95,
             )
@@ -901,94 +1035,76 @@ def beautify_fig3a():
             adjusted_ys = np.linspace(lower, upper, len(raw_ys)).tolist()
         else:
             adjusted_ys = []
+
         for (raw_y, label, color), label_y in zip(end_rows, adjusted_ys):
             ax.plot([3.0, 3.16], [raw_y, label_y], color=color, linewidth=0.8, alpha=0.75, clip_on=False)
             ax.text(
                 3.20,
                 label_y,
                 label,
-                fontsize=8.2,
+                fontsize=11.8,
                 va='center',
                 ha='left',
                 color=color,
                 fontweight='bold',
                 clip_on=False,
             )
-        ax.set_title(category, fontsize=12, fontweight='bold')
+
+        ax.set_title(category, fontsize=16, fontweight='bold', pad=12)
         ax.set_xticks(x)
         ax.set_xticklabels(species, rotation=45, ha='right')
         ax.grid(axis='y', alpha=0.25)
         ax.axhline(THRESH_VERT, color='#999999', linestyle='--', linewidth=1.0, alpha=0.7)
         ax.set_xlim(-0.15, 3.95)
+        ax.set_ylim(*shared_ylim)
+        if add_ylabel:
+            ax.set_ylabel('Median ESM-2 similarity', fontsize=15.5, fontweight='bold')
+        ax.tick_params(axis='both', labelsize=13.8)
 
-    axes[0].set_ylabel('Median ESM-2 similarity', fontsize=12, fontweight='bold')
-    axes[0].set_ylim(0.84, 1.005)
+    fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.6), sharey=True, gridspec_kw={'wspace': 0.05})
+
+    for ax, (category, names) in zip(axes, curated.items()):
+        draw_single_category(ax, category, names, add_ylabel=ax is axes[0])
+
     fig.suptitle('Representative Phylogenetic Trajectories of Lamprey Pathways',
-                 fontsize=15, fontweight='bold', y=1.02)
-    fig.text(0.5, -0.01, 'Reference species ordered from invertebrate outgroup to vertebrate anchors',
-             ha='center', fontsize=10, color='#555555')
-    plt.subplots_adjust(left=0.06, right=0.995, top=0.82, bottom=0.22, wspace=0.18)
+                 fontsize=18.5, fontweight='bold', y=1.03)
+    plt.subplots_adjust(left=0.06, right=0.995, top=0.82, bottom=0.12, wspace=0.05)
     plt.savefig(OUT_DIR / "fig3_panel_a_pathway_trajectories.png", dpi=300, bbox_inches='tight')
     print(f"Saved: {OUT_DIR / 'fig3_panel_a_pathway_trajectories.png'}")
     plt.close()
 
+    single_outputs = [
+        ('Bilaterian Core', OUT_DIR / "fig3_panel_a_core_trajectories.png"),
+        ('Immune Shift', OUT_DIR / "fig3_panel_b_immune_shift_trajectories.png"),
+        ('Receptor / Sensory Divergence', OUT_DIR / "fig3_panel_c_receptor_divergence_trajectories.png"),
+    ]
+    for category, out_path in single_outputs:
+        fig, ax = plt.subplots(figsize=(5.0, 4.4))
+        draw_single_category(ax, category, curated[category], add_ylabel=True)
+        plt.subplots_adjust(left=0.15, right=0.98, top=0.88, bottom=0.14)
+        plt.savefig(out_path, dpi=300, bbox_inches='tight')
+        print(f"Saved: {out_path}")
+        plt.close()
+
 
 # ============================================================================
-# FIGURE 3B: Immune Pathway Branch Shift
+# FIGURE 3D: Immune Directional Landscape
 # ============================================================================
 def beautify_fig3b():
-    """Dumbbell plot of vertebrate-vs-octopus shifts for immune pathways."""
-    print("Generating beautified Figure 3B...")
+    """Directional immune-pathway landscape used for manuscript Figure 3D."""
+    print("Generating beautified Figure 3D immune directional landscape...")
 
-    pathway_scores_file = BASE_DIR / "RESULTS" / "tables" / "pathway_level_conservation_scores.csv"
-    if not pathway_scores_file.exists():
-        print(f"  SKIPPED - {pathway_scores_file} not found")
-        return
+    from mockup_immune_directional_landscape import save_directional_landscape
 
-    df = pd.read_csv(pathway_scores_file)
-    for col in ['human_score', 'zfish_score', 'shark_score', 'octopus_score']:
-        df[col] = pd.to_numeric(df[col], errors='coerce')
-    df['vertebrate_mean'] = df[['human_score', 'zfish_score', 'shark_score']].mean(axis=1)
-    df['delta_vs_octopus'] = df['vertebrate_mean'] - df['octopus_score']
-
-    immune_mask = df['pathways'].str.contains(
-        'Immune|Interferon|Toll|B cell|TCR|Dectin|Interleukin|Cytokine|Complement|Fc|Antigen|CD28|Neutrophil',
-        case=False,
-        na=False,
+    save_directional_landscape(
+        OUT_DIR / "fig3_panel_d_immune_directional_landscape.png",
+        OUT_DIR / "fig3_panel_d_immune_directional_landscape.pdf",
+        png_aliases=[
+            OUT_DIR / "fig3_panel_c_immune_directional_landscape.png",
+            OUT_DIR / "fig3_panel_d_immune_branch_shift.png",
+            OUT_DIR / "fig3_panel_b_immune_branch_shift.png",
+        ],
     )
-    plot_df = df[immune_mask].copy()
-    plot_df = plot_df.sort_values('delta_vs_octopus', ascending=False).head(12)
-    plot_df = plot_df.sort_values('delta_vs_octopus', ascending=True)
-
-    fig, ax = plt.subplots(figsize=(8.8, 5.8))
-    y = np.arange(len(plot_df))
-    sizes = plot_df['n_genes'].clip(lower=1, upper=140) * 4.0 + 18
-
-    ax.hlines(y, plot_df['octopus_score'], plot_df['vertebrate_mean'],
-              color='#A9A9A9', linewidth=2.2, alpha=0.8)
-    ax.scatter(plot_df['octopus_score'], y, s=sizes, color=DARK_PASTELS['steel_blue'],
-               edgecolors='white', linewidths=0.8, label='Octopus', zorder=3)
-    ax.scatter(plot_df['vertebrate_mean'], y, s=sizes, color=DARK_PASTELS['dusty_rose'],
-               edgecolors='white', linewidths=0.8, label='Mean vertebrate', zorder=4)
-
-    labels = [clean_pathway_label(name, width=30) for name in plot_df['pathways']]
-    ax.set_yticks(y)
-    ax.set_yticklabels(labels, fontsize=9)
-    ax.set_xlabel('Median ESM-2 similarity', fontsize=12, fontweight='bold')
-    ax.set_title('Immune Pathway Branch Shifts Relative to the Octopus Outgroup',
-                 fontsize=15, fontweight='bold', pad=12)
-    ax.grid(axis='x', alpha=0.25)
-    ax.set_xlim(plot_df['octopus_score'].min() - 0.01, plot_df['vertebrate_mean'].max() + 0.015)
-
-    for yi, delta in zip(y, plot_df['delta_vs_octopus']):
-        ax.text(ax.get_xlim()[1] - 0.0005, yi, f'Δ={delta:.3f}', ha='right', va='center',
-                fontsize=8.5, color='#444444')
-
-    ax.legend(loc='lower right', frameon=True)
-    plt.tight_layout()
-    plt.savefig(OUT_DIR / "fig3_panel_b_immune_branch_shift.png", dpi=300, bbox_inches='tight')
-    print(f"Saved: {OUT_DIR / 'fig3_panel_b_immune_branch_shift.png'}")
-    plt.close()
 
 
 def beautify_fig3b_lamprey_genes():

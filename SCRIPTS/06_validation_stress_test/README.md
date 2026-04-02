@@ -20,7 +20,6 @@ The most important manuscript-facing scripts here are:
 - `step114_count_v2.sh`
 - `step104d_compare_masked_zebrafish.py`
 - `step104d_run_masked_comparison.sh`
-- `step104c_run_evo2_streaming_zebrafish_masked.sh`
 - `postprocess_masked_predictions.py`
 - `compare_postprocessed_masked_genomic.py`
 - `prepare_withheld_zebrafish_reference.py`

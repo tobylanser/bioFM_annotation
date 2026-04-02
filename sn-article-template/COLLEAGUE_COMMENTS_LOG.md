@@ -1316,6 +1316,696 @@ Proposed action:
 Notes:
 - This is a low-priority structural preference.
 
+### C51. Define terminology and units at first use in Introduction and scRNA Results
+
+- Date received: 2026-03-23
+- From: Second author
+- Manuscript section: Introduction; Methods; Results
+- Category: Writing and organization
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> define Myr
+>
+> maybe clarify this means amino acid
+>
+> UTR-aware scRNA-seq just make sure this is defined at the beginning
+>
+> include the specific isoform you used bc there are multiple in lamprey I think
+>
+> 8455 what? cells? genes?
+
+Formalized comment:
+- The manuscript should define abbreviations and units at first use and should make entity references more specific in the scRNA section. In particular, `Myr`, amino-acid versus nucleotide sequence, `UTR-aware scRNA-seq`, the specific `ptprc/CD45` locus, and the units attached to recovery counts should all be explicit.
+
+Proposed action:
+- Define `Myr` in the Introduction, clarify that the alignment discussion concerns amino-acid identity, expand `UTR-aware scRNA-seq` at first use, specify the `ptprc/CD45` locus ID in the scRNA Results, and attach `genes` explicitly to the QC recovery counts.
+
+Notes:
+- Implemented in the Introduction, Methods, and scRNA Results on 2026-03-23.
+
+### C52. Simplify the comparative phylogeny sentence in the Introduction
+
+- Date received: 2026-03-23
+- From: Second author
+- Manuscript section: Introduction
+- Category: Writing and organization
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> gnathostome is also zebrafish and human? i think its just cna be simplied to say we chose an early ancestor prior to development of vebrate and a range of vertebrates after lamprey or something?
+
+Formalized comment:
+- The comparative species sentence in the Introduction should explain the panel more cleanly and avoid taxonomic wording that may confuse general readers.
+
+Proposed action:
+- Rewrite the species-panel sentence so lamprey, elephant shark, zebrafish, human, and octopus are placed in the comparative design in a more direct and accessible way.
+
+Notes:
+- Implemented on 2026-03-23 by simplifying the lineage description while retaining the cyclostome/gnathostome logic.
+
+### C53. Replace over-specific MHC wording with a broader antigen-processing description
+
+- Date received: 2026-03-23
+- From: Second author
+- Manuscript section: Results; vertebrate innovation section
+- Category: Results and interpretation
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> maybe look in to see what components are a match? maybe its not MHC but down or upstream things? just to tweak this wording
+
+Formalized comment:
+- The vertebrate-innovation paragraph should avoid implying direct MHC homolog recovery if the stronger support lies in antigen-processing and cross-presentation pathway components more broadly.
+
+Proposed action:
+- Replace the `MHC-related homologs` wording with a broader description tied to antigen-processing and cross-presentation factors.
+
+Notes:
+- Implemented on 2026-03-23.
+
+### C54. Clarify that the zebrafish validation uses a hard-masked genome stress test
+
+- Date received: 2026-03-23
+- From: Second author
+- Manuscript section: Results; zebrafish benchmark
+- Category: Results and interpretation
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> what does degraded mean? its unclear
+
+Formalized comment:
+- The zebrafish validation subsection should say explicitly that the benchmark uses a hard-masked genome and should explain in one sentence what makes that substrate degraded for annotation.
+
+Proposed action:
+- Rename the subsection and add a lead sentence explaining that repeat masking removes much of the native exon signal.
+
+Notes:
+- Implemented on 2026-03-23.
+
+### C55. Tighten scRNA paragraph structure and immune-state wording
+
+- Date received: 2026-03-23
+- From: Second author
+- Manuscript section: Results; scRNA-seq analysis
+- Category: Results and interpretation
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> are they stress markers? also aren't ferritin and iron the same thing?
+>
+> These markers are not generic background genes. you seperate ur paragraphs interestingly. if you are still talking about previous paragraph they should be together.
+>
+> if you have time add VLRC? bc its technically is mroe abudanct than A but also i think its fine
+
+Formalized comment:
+- The scRNA Results should use more precise wording for the iron-linked clusters, improve the transition into the rescued-marker paragraph, and keep the VLR framing focused on the cluster programs most directly used in the manuscript.
+
+Proposed action:
+- Replace vague `stress-response` wording with a more specific redox-oriented description, improve the paragraph transition around rescued-marker burden, and keep the main cluster framing centered on the VLRA/VLRB-linked programs used in the figures.
+
+Notes:
+- Implemented on 2026-03-23.
+- A separate VLRC expansion was not added in this pass because the compact four-state summary and figure annotations are organized around the VLRA/VLRB-linked split.
+
+### C56. Push the Discussion toward interpretation and tool comparison rather than result restatement
+
+- Date received: 2026-03-23
+- From: Second author
+- Manuscript section: Discussion
+- Category: Major scientific concerns
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> a lot of ur sentences I read a sentence and im like wtf. and then i look and the next sentence has what should have been in the first sentence.
+>
+> I dont think you need to restate everything in results. you don't need actual numbers. Instead this is where you speculate on ur results and talk about what the results mean.
+>
+> try to bring this in to speclate on what the results mean not jsut restating them.
+
+Formalized comment:
+- The Discussion should state the bottleneck directly, compare the framework more explicitly to other annotation tools, reduce repetitive result restatement, and use the iron-linked immune states to discuss biological implications and uncertainty rather than replaying the Results.
+
+Proposed action:
+- Rewrite the opening Discussion paragraphs so they define the post-discovery naming problem up front, contrast the manuscript's semantic-assignment contribution with BRAKER2 and ANNEVO, and replace result recap with cautious interpretation of the iron-linked immune states.
+
+Notes:
+- Implemented on 2026-03-23.
+
+### C57. Restore the explicit framing question in the Introduction
+
+- Date received: 2026-03-23
+- From: Second author
+- Manuscript section: Introduction
+- Category: Writing and organization
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> she liked the question that we had in our intro.
+
+Formalized comment:
+- The Introduction should keep an explicit framing question so readers can see the central problem before the framework is introduced.
+
+Proposed action:
+- Add one direct question after the ANNEVO/setup paragraph that states the core problem in plain terms and leads into the framework paragraph.
+
+Notes:
+- Implemented on 2026-03-23.
+
+
+### C58. Strengthen abstract framing around structural conservation
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Abstract
+- Category: Writing and organization
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> consider making the point about structural conservation is more durable than primary sequence over time.
+
+Formalized comment:
+- The abstract should state more directly that structural protein similarity often persists longer than primary amino-acid sequence similarity across deep evolutionary time.
+
+Proposed action:
+- Reframe the opening abstract sentence and closing take-home sentence to make the structure-versus-sequence contrast explicit.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C59. Clarify what “recoverable by alignment alone” means
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Abstract
+- Category: Writing and organization
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> any chance this could be framed more clearly? is this implying that identity is or has been required for discovery?
+
+Formalized comment:
+- The abstract should make clear that the manuscript is discussing confidence of protein-level assignment by alignment, not whether sequence identity is required to discover genes in the first place.
+
+Proposed action:
+- Rewrite the abstract language around alignment so it refers to assignment or naming by protein-sequence alignment alone.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C60. Define early specialized terminology for general readers
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Introduction
+- Category: Writing and organization
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> assumed reader knows?
+
+Formalized comment:
+- The Introduction should define specialized framing terms early enough for a broad biology audience.
+
+Proposed action:
+- Add plain-language definitions where specialized terms first appear.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C61. Define “primary sequence” on first use
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Introduction
+- Category: Writing and organization
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> primary sequence?
+
+Formalized comment:
+- The manuscript should specify that “primary sequence” refers to the amino-acid sequence of the protein.
+
+Proposed action:
+- Replace ambiguous uses of “primary sequence” with “primary amino-acid sequence” where appropriate.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C62. Define additional undefined term in the Introduction
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Introduction
+- Category: Writing and organization
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> defined?
+
+Formalized comment:
+- The Introduction should define terms that may not be standard outside computational genomics.
+
+Proposed action:
+- Add a short definition at first use rather than relying on field-specific shorthand.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C63. Explain how embedding-based assignment differs from sequence alignment
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Introduction
+- Category: Results and interpretation
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> was this superior to regular primary sequence alignment? if so, how?
+
+Formalized comment:
+- The Introduction should explain more explicitly how the embedding-based assignment step extends conventional protein-sequence alignment and why it helps in the twilight-zone regime.
+
+Proposed action:
+- Add one or two sentences clarifying that embeddings complement rather than replace alignment, with the advantage appearing when structural similarity persists after primary sequence diverges.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C64. Define the two uses of “orphan”
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Introduction
+- Category: Writing and organization
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> consider defining the two kinds of orphan..
+
+Formalized comment:
+- The Introduction should distinguish between truly taxonomically restricted genes and annotation orphans that lack a detectable homolog under current search settings.
+
+Proposed action:
+- Add a sentence at first use defining the two common meanings of “orphan.”
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C65. Blank Word comment marker in the Introduction
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Introduction
+- Category: Writing and organization
+- Priority: Low
+- Status: Deferred
+
+Raw comment:
+> [blank comment, location marker only]
+
+Formalized comment:
+- A location marker appears in the Word draft without explanatory text.
+
+Proposed action:
+- Leave this item deferred unless the original context can be recovered from the marked draft.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C66. Reconsider Fc epsilon receptor wording
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Results §3.2
+- Category: Results and interpretation
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> word choice
+
+Formalized comment:
+- The Results should avoid wording that implies lamprey uses mammalian Fc epsilon receptor biology in a literal one-to-one way.
+
+Proposed action:
+- Remove or reframe the Fc epsilon receptor example and clarify that pathway labels come from human Reactome sets.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C67. Add clearer take-home sentences at section ends
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Results
+- Category: Writing and organization
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> consider adding a summary take home message for each results section. ...these data illustrate that......
+
+Formalized comment:
+- Each Results subsection should close with a short take-home sentence that states what the data show.
+
+Proposed action:
+- Strengthen or add end-of-subsection synthesis sentences in the Results.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C68. Avoid implying mammalian Fc epsilon biology in lamprey
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Results §3.2/§3.3
+- Category: Major scientific concerns
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> epsilon here denotes something that only exists in mammals. difficult to interpret what is meant by fc epsilon receptor signaling in this context
+
+Formalized comment:
+- The manuscript should not imply that a mammalian Fc epsilon receptor pathway exists in lamprey in the same form simply because a mapped human Reactome gene set scores in the analysis.
+
+Proposed action:
+- Replace the example in the prose and clarify that the pathway labels are imported from orthology-mapped human Reactome sets.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C69. Clarify the MHC implication of pathway naming
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Results §3.3
+- Category: Results and interpretation
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> on that note, this invovled MHC....
+
+Formalized comment:
+- The manuscript should clarify that pathway names such as antigen cross-presentation are human reference labels and do not imply identical mammalian MHC biology in lamprey.
+
+Proposed action:
+- Add a sentence explaining the interpretation limits of the imported human pathway labels.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C70. Clarify the immunoglobulin implication of pathway naming
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Results §3.3
+- Category: Results and interpretation
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> immunoglobulins....
+
+Formalized comment:
+- The manuscript should avoid language that sounds like a direct claim about mammalian immunoglobulin systems when discussing orthology-mapped pathway labels in lamprey.
+
+Proposed action:
+- Fold this clarification into the paragraph that explains how the human Reactome labels should be read.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C71. Define what “gene structure” means
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Results / Discussion
+- Category: Writing and organization
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> what is meant here by gene structure
+
+Formalized comment:
+- The manuscript should define “gene structure” in concrete terms rather than assuming the phrase is self-explanatory.
+
+Proposed action:
+- Replace or gloss “gene structure” with explicit terms such as exon-intron boundaries, coding coordinates, and transcript boundaries where needed.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C72. Clarify “symbol-level deduplication”
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Results / Discussion
+- Category: Writing and organization
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> still wrestling with this phrase
+
+Formalized comment:
+- The manuscript should replace “symbol-level deduplication” with plainer language that explains what was collapsed and why.
+
+Proposed action:
+- Rewrite the phrase in terms of collapsing loci that share the same resolved orthology label or display name.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C73. Reduce distracting right-margin justification and hyphenation
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Global formatting
+- Category: Journal and formatting
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> these hyphens come up a lot. could be distracting. consider not justifying the right margin
+
+Formalized comment:
+- The manuscript layout should avoid aggressive right-margin justification that increases visible hyphenation.
+
+Proposed action:
+- Switch the document body to ragged-right formatting.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C74. Add more explicit explanation of the collapsing step
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Results / Discussion
+- Category: Methods and reproducibility
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> could use some explanation of what this is
+
+Formalized comment:
+- The manuscript should explain the collapsing step more plainly so readers understand how loci were consolidated after assignment.
+
+Proposed action:
+- Add a short explanation when the manuscript describes the post-assignment collapse of loci.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C75. Make the BRAKER2/ANNEVO comparison more explicit
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Results / Discussion
+- Category: Writing and organization
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> consider more explicit language of what's going on
+
+Formalized comment:
+- The Discussion should state more directly that BRAKER2 and ANNEVO operate on the discovery side of the problem, whereas the manuscript focuses on post-discovery biological assignment.
+
+Proposed action:
+- Rewrite the comparison paragraph in more explicit operational terms.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C76. Define the comparison term in the Discussion
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Discussion
+- Category: Writing and organization
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> does this have a definition?
+
+Formalized comment:
+- The Discussion should define the specific comparison term or shorthand in the ANNEVO/BRAKER2 paragraph instead of assuming the reader can infer it.
+
+Proposed action:
+- Replace the shorthand with an explicit description of the model output being compared.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C77. Remove defensive tone from iron-state interpretation
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Discussion
+- Category: Writing and organization
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> seems defensive
+
+Formalized comment:
+- The Discussion should present the uncertainty around the iron-linked states more directly and less defensively.
+
+Proposed action:
+- Rewrite the paragraph so it states the unresolved biological question plainly without sounding apologetic.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C78. End the paper with a stronger concluding note
+
+- Date received: 2026-03-28
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Limitations / end of main text
+- Category: Writing and organization
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> consider an ending that is more of a general conclusion and/or more general forward thinking / aspirational/inspirational and/or the overall conclusion or take home point here
+
+Formalized comment:
+- The end of the main text should close on a stronger general conclusion rather than ending on a narrow limitations-forward-directions cadence.
+
+Proposed action:
+- Add a broader final sentence that states the general take-home point of the framework.
+
+Notes:
+- Source: TBL_bioFM_draft_03242026.
+
+### C79. Acknowledgements punctuation cleanup
+
+- Date received: 2026-03-28
+- From: Jessica Chen
+- Manuscript section: Acknowledgements
+- Category: Journal and formatting
+- Priority: Low
+- Status: Resolved
+
+Raw comment:
+> changed "and" → "," (before "the U.S. Geological Survey...")
+
+Formalized comment:
+- The Acknowledgements sentence should use punctuation that cleanly separates the thank-you clauses.
+
+Proposed action:
+- Replace the conjunction before the USGS acknowledgment with a comma.
+
+Notes:
+- Source: Overleaf tracked changes, March 27.
+
+### C80. Add BWH Flow Core acknowledgement
+
+- Date received: 2026-03-28
+- From: Jessica Chen
+- Manuscript section: Acknowledgements
+- Category: Journal and formatting
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> Added: ", and Grigoriy Losyev from the Brigham and Women's Hospital (BWH) Flow Core for assistance with flow cytometry and fluorescence-activated cell sorting (FACS)."
+
+Formalized comment:
+- The Acknowledgements should thank Grigoriy Losyev and the BWH Flow Core for assistance with flow cytometry and FACS.
+
+Proposed action:
+- Add the acknowledgment sentence exactly or in equivalent form.
+
+Notes:
+- Source: Overleaf tracked changes, March 27.
+
+### C81. Add F31 grant to funding statement
+
+- Date received: 2026-03-28
+- From: Jessica Chen
+- Manuscript section: Declarations / Funding
+- Category: Journal and formatting
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> Added grant: "F31AI186232 (JWC);" to the NIH grants list
+
+Formalized comment:
+- The Funding statement should include F31AI186232 associated with JWC.
+
+Proposed action:
+- Add the grant to the NIH funding list.
+
+Notes:
+- Source: Overleaf tracked changes, March 27.
+
+### C82. Add Ragon Foundation and Hypothesis Fund to funding statement
+
+- Date received: 2026-03-28
+- From: User / manuscript update
+- Manuscript section: Declarations / Funding
+- Category: Journal and formatting
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> Please add two additional funding sources to the Declarations/Funding section in lamprey_sn.tex: the Philip and Susan Ragon Foundation, and The Hypothesis Fund. Add them in a natural place in the existing funding sentence. Also note them in COLLEAGUE_COMMENTS_LOG.md as applied.
+
+Formalized comment:
+- The Funding statement should include support from the Philip and Susan Ragon Foundation and The Hypothesis Fund.
+
+Proposed action:
+- Add both funders to the existing funding sentence in a natural position near the other foundation and institutional support items.
+
+Notes:
+- Applied in `lamprey_sn.tex` and logged here on 2026-03-28.
+
 ## Resolved Comments
 
 Move completed entries here once addressed in the manuscript.

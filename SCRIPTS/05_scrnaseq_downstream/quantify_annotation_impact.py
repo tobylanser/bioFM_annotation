@@ -26,6 +26,15 @@ sys.path.insert(0, str(CONFIG_DIR))
 
 from paths import PROJECT_HOME
 
+plt.rcParams.update({
+    'font.size': 14,
+    'axes.titlesize': 17,
+    'axes.labelsize': 15,
+    'xtick.labelsize': 14,
+    'ytick.labelsize': 14,
+    'legend.fontsize': 13,
+})
+
 BASE_DIR = PROJECT_HOME
 ADATA_PATH = Path(
     os.environ.get(
@@ -40,7 +49,7 @@ CELL_TYPE_MAP = {
     '0': 'T-like (VLRA-associated)',
     '1': 'B-like (VLRB-associated)',
     '2': 'Oxidative iron-handling',
-    '3': 'Iron-associated lymphoid',
+    '3': 'Iron-associated VLR-linked',
     '4': 'Iron-associated B-like',
 }
 
@@ -178,7 +187,7 @@ def main():
     pivot = pivot[SOURCE_ORDER]
 
     # Supplementary-style provenance plot
-    fig, ax = plt.subplots(figsize=(9, 5.5))
+    fig, ax = plt.subplots(figsize=(10.4, 6.2))
     x = np.arange(len(cluster_labels))
     bottom = np.zeros(len(cluster_labels))
     present_sources = [src for src in SOURCE_ORDER if pivot[src].sum() > 0]
@@ -193,7 +202,7 @@ def main():
     ax.set_xticklabels([CELL_TYPE_MAP[cl] for cl in cluster_labels], rotation=15, ha='right')
     ax.set_ylabel(f"Top {N_TOP} markers")
     ax.set_title("Annotation support for cluster-defining markers")
-    ax.legend(framealpha=0.95, fontsize=9)
+    ax.legend(framealpha=0.95, fontsize=10.5)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
     plt.tight_layout()
@@ -214,7 +223,7 @@ def main():
     burden_df.to_csv(OUTDIR / "rescued_marker_burden_by_cluster.csv", index=False)
     cluster_palette = CELL_TYPE_PALETTE[:len(burden_df)]
 
-    fig, ax = plt.subplots(figsize=(7.6, 4.8))
+    fig, ax = plt.subplots(figsize=(9.0, 5.6))
     sns.barplot(
         data=burden_df,
         x='cell_type',
@@ -227,12 +236,13 @@ def main():
     )
     for i, row in burden_df.iterrows():
         ax.text(i, row['rescued_pct'] + 1.2, f"{int(row['rescued_markers'])}/{N_TOP}",
-                ha='center', va='bottom', fontsize=9, fontweight='bold')
+                ha='center', va='bottom', fontsize=12, fontweight='bold')
     ax.set_ylim(0, max(55, burden_df['rescued_pct'].max() + 8))
     ax.set_ylabel(f"ESM-2 rescued markers among top {N_TOP} (%)")
     ax.set_xlabel("")
-    ax.set_title("Rescued-marker burden by immune cluster", fontsize=12, fontweight='bold')
-    ax.tick_params(axis='x', rotation=15)
+    ax.set_title("Rescued-marker burden by immune cluster", fontsize=15.5, fontweight='bold')
+    ax.tick_params(axis='x', rotation=15, labelsize=13)
+    ax.tick_params(axis='y', labelsize=13)
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
     plt.tight_layout()
@@ -263,8 +273,8 @@ def main():
         axis=0
     )
 
-    fig, ax = plt.subplots(figsize=(7.8, 4.8))
-    sns.heatmap(
+    fig, ax = plt.subplots(figsize=(11.6, 8.0))
+    hm = sns.heatmap(
         heatmap_scaled,
         cmap='Blues',
         vmin=0,
@@ -274,16 +284,19 @@ def main():
         cbar_kws={'label': 'Relative module score'},
         ax=ax,
     )
-    ax.set_title("Compact curated functional modules", fontsize=12, fontweight='bold')
+    ax.set_title("Compact curated functional modules", fontsize=19.0, fontweight='bold')
     ax.set_xlabel("")
     ax.set_ylabel("")
-    ax.tick_params(axis='x', rotation=20)
-    ax.tick_params(axis='y', rotation=0)
+    ax.tick_params(axis='x', rotation=20, labelsize=16)
+    ax.tick_params(axis='y', rotation=0, labelsize=16)
+    cbar = hm.collections[0].colorbar
+    cbar.ax.tick_params(labelsize=15)
+    cbar.set_label('Relative module score', size=16)
     plt.tight_layout()
     plt.savefig(OUTDIR / "curated_module_scores.png", dpi=300, bbox_inches='tight')
     plt.close(fig)
 
-    fig, axes = plt.subplots(1, 2, figsize=(15.4, 5.8), gridspec_kw={'width_ratios': [0.9, 1.55]})
+    fig, axes = plt.subplots(1, 2, figsize=(17.8, 6.8), gridspec_kw={'width_ratios': [0.9, 1.55]})
 
     sns.barplot(
         data=burden_df,
@@ -297,13 +310,13 @@ def main():
     )
     for i, row in burden_df.iterrows():
         axes[0].text(i, row['rescued_pct'] + 1.0, f"{int(row['rescued_markers'])}/{N_TOP}",
-                     ha='center', va='bottom', fontsize=9.5, fontweight='bold')
+                     ha='center', va='bottom', fontsize=12.5, fontweight='bold')
     axes[0].set_ylim(0, max(55, burden_df['rescued_pct'].max() + 8))
-    axes[0].set_ylabel(f"Rescued markers (%)", fontsize=11)
+    axes[0].set_ylabel(f"Rescued markers (%)", fontsize=14.5)
     axes[0].set_xlabel("")
-    axes[0].set_title("Annotation dependence", fontsize=13, fontweight='bold')
-    axes[0].tick_params(axis='x', rotation=20, labelsize=10)
-    axes[0].tick_params(axis='y', labelsize=10)
+    axes[0].set_title("Annotation dependence", fontsize=16.5, fontweight='bold')
+    axes[0].tick_params(axis='x', rotation=20, labelsize=13)
+    axes[0].tick_params(axis='y', labelsize=13)
     axes[0].spines['top'].set_visible(False)
     axes[0].spines['right'].set_visible(False)
 
@@ -317,11 +330,11 @@ def main():
         cbar_kws={'shrink': 0.95, 'label': 'Relative module score'},
         ax=axes[1],
     )
-    axes[1].set_title("Curated modules", fontsize=13, fontweight='bold')
+    axes[1].set_title("Curated modules", fontsize=16.5, fontweight='bold')
     axes[1].set_xlabel("")
     axes[1].set_ylabel("")
-    axes[1].tick_params(axis='x', rotation=20, labelsize=10)
-    axes[1].tick_params(axis='y', rotation=0, labelsize=10)
+    axes[1].tick_params(axis='x', rotation=20, labelsize=13)
+    axes[1].tick_params(axis='y', rotation=0, labelsize=13)
 
     plt.tight_layout()
     plt.savefig(OUTDIR / "functional_validation_summary.png", dpi=300, bbox_inches='tight')

@@ -205,8 +205,28 @@ def write_gtf(backbone_gtf: Path, selected: dict[str, dict], out_gtf: Path) -> N
             out.writelines(selected[gene_id]["lines"])
 
 
+def save_axis_panel(fig, ax, out_png: Path, x_expand: float = 1.03, y_expand: float = 1.08) -> None:
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    bbox = ax.get_tightbbox(renderer).expanded(x_expand, y_expand)
+    bbox = bbox.transformed(fig.dpi_scale_trans.inverted())
+    fig.savefig(out_png, dpi=300, bbox_inches=bbox)
+
+
+def tradeoff_label_offsets(
+    tradeoff: pd.DataFrame,
+) -> tuple[dict[int, float], dict[float, float], dict[int, float], dict[float, float]]:
+    min_lengths = sorted(int(v) for v in tradeoff["min_aa_length"].unique())
+    thresholds = sorted(float(v) for v in tradeoff["threshold"].unique())
+    length_x = dict(zip(min_lengths, np.linspace(-0.0012, 0.0012, len(min_lengths))))
+    threshold_x = dict(zip(thresholds, np.linspace(-0.0032, 0.0032, len(thresholds))))
+    length_y = dict(zip(min_lengths, np.linspace(0.002, -0.002, len(min_lengths))))
+    threshold_y = dict(zip(thresholds, np.linspace(0.0025, -0.0035, len(thresholds))))
+    return length_x, threshold_x, length_y, threshold_y
+
+
 def plot_results(df: pd.DataFrame, best_row: pd.Series, out_png: Path) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.8), gridspec_kw={"width_ratios": [1.05, 1.0]})
+    fig, axes = plt.subplots(1, 2, figsize=(13.4, 5.5), gridspec_kw={"width_ratios": [1.05, 1.0]})
 
     plot_df = df.copy()
     plot_df["threshold_label"] = plot_df["threshold"].astype(str)
@@ -216,15 +236,22 @@ def plot_results(df: pd.DataFrame, best_row: pd.Series, out_png: Path) -> None:
         y="withheld_gene_recall",
         hue="min_aa_length",
         marker="o",
-        linewidth=2.2,
+        linewidth=2.7,
         palette="RdBu_r",
         ax=axes[0],
     )
     axes[0].set_ylim(0, max(0.02, plot_df["withheld_gene_recall"].max() * 1.15))
-    axes[0].set_xlabel("Structural cosine threshold")
-    axes[0].set_ylabel("Withheld-gene rescue rate")
-    axes[0].set_title("Rescue Recall After Structural Filtering", fontweight="bold")
+    axes[0].set_xlabel("Structural cosine threshold", fontsize=16.2, fontweight="bold")
+    axes[0].set_ylabel("Withheld-gene rescue rate", fontsize=16.2, fontweight="bold")
+    axes[0].set_title("Rescue Recall After Structural Filtering", fontsize=18.5, fontweight="bold")
+    axes[0].tick_params(axis="both", labelsize=14.2)
     axes[0].grid(axis="y", alpha=0.25)
+    leg0 = axes[0].legend_
+    if leg0 is not None:
+        leg0.set_title("Min aa length")
+        leg0.get_title().set_fontsize(13.2)
+        for text in leg0.get_texts():
+            text.set_fontsize(12.8)
 
     cov_df = pd.DataFrame(
         {
@@ -234,23 +261,28 @@ def plot_results(df: pd.DataFrame, best_row: pd.Series, out_png: Path) -> None:
     )
     sns.barplot(data=cov_df, x="Reference", y="Gene coverage", palette=["#bdbdbd", "#b2182b"], ax=axes[1])
     axes[1].set_ylim(0, 1.0)
-    axes[1].set_ylabel("Fraction of full truth genes represented")
+    axes[1].set_ylabel("Fraction of full truth genes represented", fontsize=16.0, fontweight="bold")
     axes[1].set_xlabel("")
     axes[1].set_title(
         f"Best merged rescue: S >= {best_row['threshold']}, aa >= {int(best_row['min_aa_length'])}",
+        fontsize=18.0,
         fontweight="bold",
     )
+    axes[1].tick_params(axis="x", labelsize=13.4, rotation=10)
+    axes[1].tick_params(axis="y", labelsize=14.2)
     axes[1].grid(axis="y", alpha=0.25)
     for i, value in enumerate(cov_df["Gene coverage"]):
-        axes[1].text(i, value + 0.02, f"{value:.3f}", ha="center", va="bottom", fontsize=9)
+        axes[1].text(i, value + 0.02, f"{value:.3f}", ha="center", va="bottom", fontsize=12.4, fontweight="bold")
 
     plt.tight_layout()
+    save_axis_panel(fig, axes[0], out_png.with_name(f"{out_png.stem}_curve.png"))
+    save_axis_panel(fig, axes[1], out_png.with_name(f"{out_png.stem}_bar.png"))
     plt.savefig(out_png, dpi=300, bbox_inches="tight")
     plt.close()
 
 
 def plot_tradeoff(df: pd.DataFrame, strict_row: pd.Series, out_png: Path) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.8), gridspec_kw={"width_ratios": [1.15, 0.95]})
+    fig, axes = plt.subplots(1, 2, figsize=(13.8, 5.5), gridspec_kw={"width_ratios": [1.15, 0.95]})
 
     tradeoff = df.copy()
     tradeoff["threshold_label"] = tradeoff["threshold"].map(lambda x: f"{x:.4g}")
@@ -260,23 +292,34 @@ def plot_tradeoff(df: pd.DataFrame, strict_row: pd.Series, out_png: Path) -> Non
         y="withheld_gene_recall",
         hue="threshold_label",
         style="min_aa_length",
-        s=110,
+        s=150,
         palette="RdBu_r",
         ax=axes[0],
     )
-    for _, row in tradeoff.iterrows():
+    length_x, threshold_x, length_y, threshold_y = tradeoff_label_offsets(tradeoff)
+    for _, row in tradeoff.sort_values(["min_aa_length", "threshold"]).iterrows():
+        dx = length_x[int(row["min_aa_length"])] + threshold_x[float(row["threshold"])]
+        dy = length_y[int(row["min_aa_length"])] + threshold_y[float(row["threshold"])]
         axes[0].text(
-            row["added_model_hit_precision"] + 0.002,
-            row["withheld_gene_recall"] + 0.001,
-            f"{int(row['min_aa_length'])}aa",
-            fontsize=8,
+            row["added_model_hit_precision"] + dx,
+            row["withheld_gene_recall"] + dy,
+            f"{int(row['min_aa_length'])} aa",
+            fontsize=10.8,
+            fontweight="bold",
             alpha=0.85,
+            ha="left" if dx >= 0 else "right",
+            va="bottom" if dy >= 0 else "top",
         )
-    axes[0].set_xlabel("Added-model hit precision")
-    axes[0].set_ylabel("Withheld-gene recall")
-    axes[0].set_title("Merged Rescue Precision-Recall Tradeoff", fontweight="bold")
+    axes[0].set_xlabel("Added-model hit precision", fontsize=16.2, fontweight="bold")
+    axes[0].set_ylabel("Withheld-gene recall", fontsize=16.2, fontweight="bold")
+    axes[0].set_title("Merged Rescue Precision-Recall Tradeoff", fontsize=18.5, fontweight="bold")
+    axes[0].tick_params(axis="both", labelsize=14.2)
     axes[0].grid(alpha=0.25)
-    axes[0].legend(title="Threshold / min aa", frameon=True)
+    leg = axes[0].legend(title="Threshold / min aa", frameon=True)
+    if leg is not None:
+        leg.get_title().set_fontsize(13.2)
+        for text in leg.get_texts():
+            text.set_fontsize(12.2)
 
     cov_df = pd.DataFrame(
         {
@@ -295,17 +338,22 @@ def plot_tradeoff(df: pd.DataFrame, strict_row: pd.Series, out_png: Path) -> Non
         legend=False,
     )
     axes[1].set_ylim(0, 1.0)
-    axes[1].set_ylabel("Fraction of full truth genes represented")
+    axes[1].set_ylabel("Fraction of full truth genes represented", fontsize=16.0, fontweight="bold")
     axes[1].set_xlabel("")
     axes[1].set_title(
         f"Strict setting: S >= {strict_row['threshold']:.4g}, aa >= {int(strict_row['min_aa_length'])}",
+        fontsize=18.0,
         fontweight="bold",
     )
+    axes[1].tick_params(axis="x", labelsize=13.4, rotation=10)
+    axes[1].tick_params(axis="y", labelsize=14.2)
     axes[1].grid(axis="y", alpha=0.25)
     for i, value in enumerate(cov_df["Gene coverage"]):
-        axes[1].text(i, value + 0.02, f"{value:.3f}", ha="center", va="bottom", fontsize=9)
+        axes[1].text(i, value + 0.02, f"{value:.3f}", ha="center", va="bottom", fontsize=12.4, fontweight="bold")
 
     plt.tight_layout()
+    save_axis_panel(fig, axes[0], out_png.with_name(f"{out_png.stem}_scatter.png"))
+    save_axis_panel(fig, axes[1], out_png.with_name(f"{out_png.stem}_bar.png"))
     plt.savefig(out_png, dpi=300, bbox_inches="tight")
     plt.close()
 

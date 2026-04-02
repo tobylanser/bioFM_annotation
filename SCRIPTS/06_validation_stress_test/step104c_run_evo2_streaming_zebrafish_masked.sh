@@ -4,8 +4,8 @@
 #SBATCH --mail-user=toby.b.lanser.gr@dartmouth.edu
 #SBATCH --account=free
 #SBATCH --partition=gpuq
-#SBATCH --gres=gpu:1
-#SBATCH --array=0-7%2
+#SBATCH --gres=gpu:1           # Request 1 GPU per task
+#SBATCH --array=0-7%2          # Run 8 shards but limit concurrency to 2 tasks
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=64G
 #SBATCH --time=48:00:00
@@ -15,9 +15,11 @@ set -euo pipefail
 
 source /dartfs-hpc/rc/home/t/f007z2t/lamprey_annotation/SCRIPTS/configs/lamprey_paths.sh
 
+# --- CONFIGURATION ---
 BASE_DIR="${BASE_DIR:-$PROJECT_LAB/validation_stress_test}"
 FULL_GENOME_DIR="${FULL_GENOME_DIR:-$BASE_DIR/full_genome}"
 RUN_TAG="${RUN_TAG:-cfgfix_20260316}"
+# Point to masked genome
 GENOME_FASTA="${GENOME_FASTA:-$BASE_DIR/Danio_rerio.GRCz11.dna_rm.toplevel.fa}"
 OUTPUT_DIR="${OUTPUT_DIR:-$BASE_DIR/evo2_streaming_results_masked_${RUN_TAG}}"
 
@@ -32,12 +34,14 @@ STREAM_SCRIPT="$EVO2_SCRIPT_DIR/stream_evo2_l40s.py"
 
 CONTAINER="${PYTORCH_SIF}"
 USER_LIBS="${USER_LIBS:-$PROJECT_LAB/evo2_user_libs_v2/lib/python3.10/site-packages}"
+DEPS_DIR="$FULL_GENOME_DIR/deps" 
 
 if [[ ! -f "$GENOME_FASTA" ]]; then
     echo "Missing masked zebrafish genome FASTA: $GENOME_FASTA"
     exit 1
 fi
 
+# --- EXECUTION ---
 echo "Starting Evo2 Streaming Job on MASKED GENOME (Task ID: $SLURM_ARRAY_TASK_ID)..."
 echo "Genome: $GENOME_FASTA"
 echo "Output dir: $OUTPUT_DIR"

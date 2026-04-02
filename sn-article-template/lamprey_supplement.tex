@@ -15,7 +15,7 @@
 
 \begin{document}
 
-\title[Supplementary information]{Supplementary information: Biological foundation models illuminate annotation blind spots in divergent genomes}
+\title[Supplementary information]{Supplementary information: Biological foundation models illuminate annotation blind spots in evolutionarily divergent genomes}
 
 \author[1]{\fnm{Toby B.} \sur{Lanser}}
 \author[3,4,5]{\fnm{Sydney K.} \sur{Caldwell}}
@@ -61,7 +61,7 @@ GPU requirements & 1$\times$ L40S or H100 (48--80GB) \\
 
 \paragraph{Streaming deployment.} To remain within storage limits, we used a streaming inference architecture based on the official Evo2 exon-classifier workflow. Genomic windows (8,192 bp, 100 bp overlap) were processed in VRAM, intermediate Evo2 block-26 embeddings were extracted on both strands, and the forward/reverse embeddings for each genomic position were concatenated and scored with the lightweight \texttt{schmojo/evo2-exon-classifier}. We retained exon calls and their summary scores rather than storing whole-genome embedding dumps.
 
-\paragraph{Dual-strand inference and boundary refinement.} We ran inference on both the forward and reverse-complement strands for every locus to mitigate strand ambiguity. Exonic positions were called at classifier probability $\ge 0.5$, merged across gaps $<20$ bp on the same strand, and then expanded by a heuristic 25 bp upstream / 50 bp downstream boundary adjustment for downstream locus recovery. These parameters should be interpreted as operational post-processing heuristics rather than as learned Evo2 model parameters.
+\paragraph{Dual-strand inference and boundary refinement.} We ran inference on both the forward and reverse-complement strands for every locus to reduce strand ambiguity. Exonic positions were called at classifier probability $\ge 0.5$, merged across gaps $<20$ bp on the same strand, and then expanded by a heuristic 25 bp upstream / 50 bp downstream boundary adjustment for downstream locus recovery. These settings are post-processing heuristics, not learned Evo2 model parameters.
 
 \paragraph{Post-processing.} Raw Evo2 predictions occasionally merged adjacent genes into megagenes (spanning $>1$ Mb). We split gene models at intergenic gaps $>500$ bp using \texttt{utils/format\_evo2\_gtf.py}, producing biologically plausible loci while preserving exon structure within each fragment.
 
@@ -86,7 +86,7 @@ Max sequence length & 1,024 residues \\
 \caption{ESM-2 architecture and inference parameters.}
 \end{table}
 
-\paragraph{Translation and preprocessing.} Predicted gene models were translated using a robust multi-frame ORF selection strategy that preferentially retained long ORFs with canonical start codons. Sequences containing internal stop codons (\texttt{*}) or ambiguous residues were cleaned before embedding. For ESM-2 inference, proteins longer than the effective 1,024-token limit were truncated to 1,022 residues before mean pooling of the final-layer representations; the current production pipeline does not yet implement sliding-window representation averaging for long proteins.
+\paragraph{Translation and preprocessing.} Predicted gene models were translated using a robust multi-frame ORF selection strategy implemented with Biopython sequence utilities and preferentially retaining long ORFs with canonical start codons \citep{cock2009biopython}. Sequences containing internal stop codons (\texttt{*}) or ambiguous residues were cleaned before embedding. For ESM-2 inference, proteins longer than the effective 1,024-token limit were truncated to 1,022 residues before mean pooling of the final-layer representations; the workflow used here does not yet implement sliding-window representation averaging for long proteins.
 
 \subsubsection*{S1.3 FAISS: Vector Similarity Search}
 Orthology searches were performed with FAISS using cosine similarity (via L2 normalization) and exact inner-product indexing.
@@ -108,51 +108,51 @@ Query vectors (Lamprey) & 73,585 (Evo2 proteins) \\
 \end{table}
 
 \subsubsection*{S1.4 Reference proteomes and identifier namespaces}
-The structural search used four external reference proteomes: Human, Zebrafish, Elephant Shark, and Octopus. The exact resources used in the production workflow were Human UniProt reference proteome \texttt{UP000005640} (GRCh38.p14), Zebrafish reference proteome \texttt{UP000000437} together with the Ensembl GRCz11 genome/annotation backbone used for the stress test (release 113), Elephant Shark UniProt reference proteome \texttt{UP000314986} (assembly \texttt{Callorhinchus\_milii-6.1.3}), and Octopus (\textit{Octopus sinensis}) UniProt reference proteome \texttt{UP000515154} (assembly \texttt{O.sinensis\_v1.0}). The lamprey baseline annotation was anchored to Ensembl release 110 on assembly \texttt{Pmarinus\_7.0} (\texttt{GCA\_000466065.2}). In the comparative design, Elephant Shark (\textit{Callorhinchus milii}) served as the cartilaginous-fish gnathostome anchor. This choice was motivated by prior comparative-genomics work describing the elephant shark genome as unusually slowly evolving and therefore especially informative for reconstructing early jawed-vertebrate biology \citep{venkatesh2014elephantshark}.
+The structural search used four external reference proteomes: Human, Zebrafish, Elephant Shark, and Octopus. We used Human UniProt reference proteome \texttt{UP000005640} (GRCh38.p14), Zebrafish reference proteome \texttt{UP000000437} together with the Ensembl GRCz11 genome/annotation backbone used for the stress test (release 113), Elephant Shark UniProt reference proteome \texttt{UP000314986} (assembly \texttt{Callorhinchus\_milii-6.1.3}), and Octopus (\textit{Octopus sinensis}) UniProt reference proteome \texttt{UP000515154} (assembly \texttt{O.sinensis\_v1.0}). The lamprey baseline annotation was anchored to Ensembl release 110 on assembly \texttt{Pmarinus\_7.0} (\texttt{GCA\_000466065.2}). In the comparative design, Elephant Shark (\textit{Callorhinchus milii}) served as the cartilaginous-fish gnathostome anchor. This choice was motivated by prior comparative-genomics work describing the elephant shark genome as unusually slowly evolving and therefore especially informative for reconstructing early jawed-vertebrate biology \citep{venkatesh2014elephantshark}.
 
-Lamprey features retained Ensembl stable identifiers throughout the workflow, including \texttt{ENSPMAG} gene IDs, \texttt{ENSPMAT} transcript IDs, and \texttt{ENSPMAP} protein IDs. Consensus orthology tables preserve both the literal best-scoring match and a manuscript-facing display namespace. The top-hit columns for Human, Zebrafish, Elephant Shark, and Octopus therefore retain the native accession systems of those reference proteomes, \texttt{source} records which vertebrate reference actually supplied the best-scoring hit, \texttt{best\_source\_hit} records that literal winning sequence label, and \texttt{final\_name} provides a humanized display symbol whenever the locus already exceeds the vertebrate similarity floor. This separation keeps pathway analyses and scRNA dotplots in a stable human-readable namespace without discarding the underlying cross-species provenance. When multiple distinct lamprey loci collapse onto the same broad orthology-family label, suffixes such as \texttt{-1} are used only as disambiguation labels for separate loci; in this workflow they do not denote transcript isoforms.
+Lamprey features kept Ensembl stable identifiers throughout the workflow, including \texttt{ENSPMAG} gene IDs, \texttt{ENSPMAT} transcript IDs, and \texttt{ENSPMAP} protein IDs. The consensus orthology tables separate display labels from provenance. The top-hit columns for Human, Zebrafish, Elephant Shark, and Octopus retain the native accession systems of those reference proteomes, \texttt{source} records which vertebrate reference supplied the best-scoring hit, \texttt{best\_source\_hit} records the literal winning sequence label, and \texttt{final\_name} provides the display symbol once the locus exceeds the vertebrate similarity floor. That separation keeps pathway analyses and scRNA dotplots readable without hiding where each name came from. When multiple lamprey loci collapse onto the same broad orthology-family label, suffixes such as \texttt{-1} mark separate loci; in this workflow they do not denote transcript isoforms.
 
 \subsection*{S2. Consensus Orthology Assignment}
-For each Evo2 protein embedding, we performed FAISS search against each reference proteome and recorded the top-1 hit and similarity score. We then assigned a consensus identity using a tiered threshold system:
+For each Evo2 protein embedding, we performed FAISS search against each reference proteome and recorded the top-1 hit and similarity score. Consensus identities were then assigned from the best vertebrate-supported match rather than from a fixed source order:
 
 \begin{itemize}
-    \item \textbf{High-confidence human}: $S_{Human} \ge 0.9587$.
-    \item \textbf{High-confidence rescue}: if $S_{Human} < 0.9587$ but $S_{Zebrafish} \ge 0.9587$ or $S_{ElephantShark} \ge 0.9587$, assign the best of zebrafish or elephant shark.
-    \item \textbf{Lamprey self-hit}: if above conditions fail and an Ensembl lamprey self-hit exists with $S_{Lamprey} \ge 0.98$, assign the Ensembl symbol.
-    \item \textbf{Medium-confidence}: if $S_{Human} \ge 0.85$.
+    \item \textbf{High-confidence vertebrate assignment}: if the best score among Human, Zebrafish, and Elephant Shark satisfied $S \ge 0.9587$, that vertebrate source was taken as the primary structural match.
+    \item \textbf{Ambiguity downgrade}: if the best vertebrate hit exceeded the threshold but the runner-up vertebrate score fell within 0.005 cosine-similarity units, the locus was downgraded from \texttt{High} to \texttt{Medium} to indicate that the cross-species assignment was structurally close but not decisively separable.
+    \item \textbf{Lamprey self-hit fallback}: if no vertebrate hit cleared the vertebrate floor and an Ensembl lamprey self-hit existed with $S_{Lamprey} \ge 0.98$, the Ensembl symbol was retained.
+    \item \textbf{Medium-confidence fallback}: if no stronger rule applied but the Human score satisfied $S_{Human} \ge 0.85$, the locus was retained as a medium-confidence assignment.
 \end{itemize}
 
-These annotations are written to \texttt{evo2\_consensus\_annotation.csv} with the top hits and scores for all reference species.
+We write these annotations to \texttt{evo2\_consensus\_annotation.csv} with the top hits and scores for all reference species, together with the winning vertebrate source, the literal winning accession, and the final display name used in downstream analyses.
 
 \subsection*{S3. Threshold Calibration}
 \subsubsection*{S3.1 Empirical null distributions}
-We estimated null similarity distributions using random non-homologous protein pairs (Human vs Octopus; Human vs Lamprey) to derive percentile-based thresholds. The vertebrate floor was set at the 99th percentile of the refreshed Lamprey null ($S=0.9587$), and the bilaterian floor at the 99th percentile of the refreshed Octopus null ($S=0.9745$).
+We estimated null similarity distributions using random non-homologous protein pairs (Human vs Octopus; Human vs Lamprey) to derive percentile-based thresholds. The vertebrate floor was set at the 99th percentile of the Human-vs-Lamprey empirical null ($S=0.9587$), and the bilaterian floor at the 99th percentile of the Human-vs-Octopus empirical null ($S=0.9745$).
 
 \subsubsection*{S3.2 Validation against known orthologs}
-Using OMA-confirmed Human–Zebrafish orthologs, 94.2\% exceeded the vertebrate threshold, with a 3.1\% false positive rate among confirmed non-orthologs.
+We checked these percentile-derived cutoffs against known vertebrate ortholog sets to confirm that the vertebrate floor retained most obvious vertebrate matches while remaining conservative against random background. We used these ortholog-set comparisons as validation rather than as the primary optimization criterion; the thresholds reported here come from the empirical nulls above.
 
 \subsubsection*{S3.3 Full rescue-space classification}
-To distinguish strict twilight-zone cases from loci that are completely invisible to alignment, we constructed a canonical alignment--structure classification on the 31,286-gene manuscript structural catalog (10,415 Ensembl loci + 20,871 novel Evo2 loci). The structural catalog was defined exactly as in the main manuscript: all Ensembl consensus loci plus the top 20,871 non-redundant high-confidence Evo2 loci after removing names already present in Ensembl. For sequence search, we used the exact same catalog universe: one longest-protein representative per Ensembl gene and the matched Evo2 protein for each retained novel locus.
+To distinguish strict twilight-zone cases from loci that are completely invisible to alignment, we constructed a canonical alignment--structure classification on the 31,286-entry manuscript structural catalog (10,415 Ensembl loci + 20,871 novel Evo2 loci). The structural catalog followed the main manuscript definition. It included all Ensembl consensus loci plus the top 20,871 non-redundant high-confidence Evo2 loci after removing names already present in Ensembl. For sequence search, we used the exact same catalog universe, with one longest-protein representative per Ensembl gene and the matched Evo2 protein for each retained novel locus.
 
 Human sequence recoverability was then evaluated with a single consistent DIAMOND search (\texttt{diamond} v2.1.9; local project install) against the Human UniProt reference proteome. Query sequences were written to a combined FASTA built from the manuscript structural catalog, and DIAMOND was run in \texttt{blastp} mode with \texttt{--sensitive}, \texttt{--max-target-seqs 1}, and \texttt{--evalue 1e-3}. Output fields were \texttt{qseqid}, \texttt{sseqid}, \texttt{pident}, alignment coordinates, \texttt{evalue}, and \texttt{bitscore}. For each lamprey locus, only the top-scoring human hit was retained.
 
 We then partitioned loci using two thresholds:
 \begin{itemize}
-    \item \textbf{Strong structural support}: Human ESM-2 cosine similarity $S > 0.96$.
+    \item \textbf{Strong structural support}: Human ESM-2 cosine similarity $S \ge 0.9587$.
     \item \textbf{Twilight-zone sequence regime}: best-hit human sequence identity $<30\%$.
 \end{itemize}
 
 Loci were classified into four mutually exclusive groups:
 \begin{itemize}
-    \item \textbf{Alignment-supported}: measurable human sequence hit with $\ge 30\%$ identity and $S > 0.96$.
-    \item \textbf{Twilight-zone rescue}: measurable human sequence hit with $<30\%$ identity and $S > 0.96$.
-    \item \textbf{Alignment-dark rescue}: no measurable human sequence hit under our search settings, but $S > 0.96$.
+    \item \textbf{Alignment-supported}: measurable human sequence hit with $\ge 30\%$ identity and $S \ge 0.9587$.
+    \item \textbf{Twilight-zone rescue}: measurable human sequence hit with $<30\%$ identity and $S \ge 0.9587$.
+    \item \textbf{Alignment-dark rescue}: no measurable human sequence hit under our search settings, but $S \ge 0.9587$.
     \item \textbf{Low structure / unassigned}: all remaining loci.
 \end{itemize}
 
-Under this classification, the full rescue space consists of the union of Twilight-zone rescue and Alignment-dark rescue. On the 31,286-gene structural catalog, this yielded 21,391 rescued loci: 207 strict twilight-zone cases and 21,184 alignment-dark loci. The corresponding per-locus classifications were written to \texttt{RESULTS/tables/full\_rescue\_space\_classification.csv}, with summary counts in \texttt{RESULTS/tables/full\_rescue\_space\_summary.csv}.
+Under this classification, the full rescue space is the union of Twilight-zone rescue and Alignment-dark rescue. On the 31,286-entry structural catalog, that yielded 21,391 rescued loci, with 207 strict twilight-zone cases and 21,184 alignment-dark loci. These are catalog-level locus counts under a fixed human DIAMOND search, not experimentally validated or one-to-one human-absent lamprey genes. Duplication, fragmentation, and multiple lamprey loci mapping to the same vertebrate family can all inflate locus totals relative to distinct conserved genes. We wrote the per-locus classifications to \texttt{RESULTS/tables/full\_rescue\_space\_classification.csv}, with summary counts in \texttt{RESULTS/tables/full\_rescue\_space\_summary.csv}.
 
-For interpretability in the supplement, representative rescued loci were split into two tables rather than pooled into a single list: Supplementary Table~S2A contains the top twilight-zone genes with measurable sequence identity below 30\%, and Supplementary Table~S2B contains the top alignment-dark genes with no measurable human hit under the same search settings.
+For interpretability in the supplement, representative rescued loci were split into two tables rather than pooled into a single list. Supplementary Table~S2A contains the top twilight-zone genes with measurable sequence identity below 30\%, and Supplementary Table~S2B contains the top alignment-dark genes with no measurable human hit under the same search settings.
 
 \subsection*{S4. BRAKER2 Configuration}
 BRAKER2 was run in protein-only mode with softmasked genome input:
@@ -168,18 +168,34 @@ braker.pl \
 
 The protein database included Human (UniProt), Zebrafish (UniProt), Elephant Shark (UniProt/Ensembl-derived proteome), and OrthoDB v11 vertebrate proteins.
 
-\subsection*{S5. scRNA-seq Reference Construction}
-We constructed a UTR-aware scRNA-seq reference by anchoring to Ensembl gene models (UTR annotated) and appending only non-overlapping Evo2 models with $S \ge 0.99$. In the refreshed versioned build this added 17,244 Evo2 loci to the 13,114-gene Ensembl backbone, yielding a 30,358-gene reference. This preserves 3\textasciiacute{} UTR capture for 10x Chromium and avoids read siphoning from CDS-only predictions.
+\subsection*{S5. scRNA-seq experimental methods, preprocessing, and reference construction}
+\subsubsection*{S5.1 Animal source, husbandry, and ethics}
+\textit{Petromyzon marinus} larvae sea lamprey (9.5--10 cm long; 0.85--1.0 g) were obtained from the U.S. Geological Survey Hammond Bay Biological Station in Michigan. We maintained animals in a temperature-controlled tank with aerated filtered water at 17--21$^\circ$C and pH 7.5--8.3. All animal studies were approved by the Brigham and Women's Hospital Institutional Animal Care and Use Committee under protocol 2023N000131.
+
+\subsubsection*{S5.2 Cell preparation and sorting}
+We euthanized larval \textit{P. marinus} in tricaine methanesulfonate buffered in Tris-HCl (pH 8.0) until they no longer responded to tail pinch. We collected blood from the tail vein and then decapitated the animals. Collected blood was centrifuged at 300$\times g$ for 5 min and resuspended in 1 mL RBC lysis buffer (Invitrogen, cat.\ no.\ 00-4333-57). After a 5 min incubation at room temperature, cells were pelleted, washed with 1 mL 0.67$\times$ PBS + 1\% FBS (L-FACS buffer), passed through a 40 $\mu$m mesh filter, and pelleted again. Cells were then stained for 20 min on ice with 2.5 $\mu$g/mL 4$'$,6-diamidino-2-phenylindole (DAPI) in L-FACS buffer. We added 1 mL L-FACS buffer, pelleted the cells, resuspended them in 200 $\mu$L L-FACS buffer, and filtered them again through a 40 $\mu$m mesh. DAPI-negative live cells were sorted on a FACSAria Phusion with an 85 $\mu$m nozzle into tubes containing 500 $\mu$L ice-cold 0.67$\times$ PBS + 2\% FBS.
+
+\subsubsection*{S5.3 Single-cell library construction and sequencing}
+Sorted cells were pelleted at 300$\times g$ for 5 min, and an aliquot was counted with AO/PI (Invitrogen, cat.\ no.\ A49905). Cell density was adjusted to 1,500 cells/$\mu$L, and cells were loaded on Chromium GEM-X chips with a target recovery of 15,000 cells per animal using the 10x Genomics Chromium GEM-X Single Cell 5$'$ v3 Gene Expression platform. cDNA and library preparation followed the manufacturer's user guide (CG000733, Rev A). Gene-expression libraries were sequenced on an Illumina NextSeq 2000 with an XLEAP-SBS P4 flow cell using a 28-10-10-90 read configuration and a target depth of 10,000 read pairs per cell. We added 2\% PhiX as a loading control.
+
+\subsubsection*{S5.4 Custom reference genome construction}
+For the initial 10x Genomics single-cell RNA-seq preprocessing of sea lamprey, we generated a custom reference transcriptome from the \textit{P. marinus} assembly \texttt{Pmarinus\_7.0} and the matching Ensembl release 112 annotation. Because a primary assembly was not available for this species, we used the top-level genome FASTA (\texttt{.dna.toplevel.fa}). Before reference generation, we filtered the annotation GTF to retain only protein-coding genes with \texttt{cellranger mkgtf} (Cell Ranger v8.0.1; 10x Genomics). We then built the custom reference with \texttt{cellranger mkref} from the filtered GTF and the top-level genome FASTA to support downstream barcode and UMI quantification.
+
+\subsubsection*{S5.5 Primary single-cell preprocessing}
+We demultiplexed raw sequencing BCL files to FASTQ format with \texttt{cellranger mkfastq}, allowing one mismatch during index demultiplexing. We processed the resulting FASTQ files with \texttt{cellranger count} against the custom \textit{P. marinus} reference. Cell Ranger performed read alignment, filtering, 10x barcode counting, and UMI quantification with default parameters. We carried out these computations on a Linux workstation.
+
+\subsubsection*{S5.6 Reprocessing and UTR-aware hybrid reference construction}
+For the direct comparison, we reprocessed two PBS-injected control whole-blood libraries against both the Ensembl-only reference and the Ensembl+Evo2 hybrid reference. This reprocessing pass was distinct from the original Cell Ranger counting reference above. When archived samples were available only as Cell Ranger BAM outputs, we regenerated sample-specific FASTQs with the 10x \texttt{bamtofastq} utility bundled with Cell Ranger v10.0.0. We built the UTR-aware hybrid reference by anchoring to Ensembl gene models and appending only non-overlapping Evo2 models with $S \ge 0.99$. In the final reference, this added 17,244 Evo2 loci to the 13,114-gene Ensembl backbone and yielded a 30,358-gene reference. This design preserves the transcript-boundary information relevant to end-biased 10x Chromium capture and avoids read siphoning from CDS-only predictions.
 
 \subsection*{S6. Pathway Enrichment (cameraPR)}
 \subsubsection*{S6.1 Gene universe and ranking}
-The gene universe is all Evo2 models with a valid \texttt{human\_score}. The ranking statistic is the ESM-2 structural similarity to human (\texttt{human\_score}).
+The ranking universe comprised structurally annotated Evo2 models with a valid \texttt{human\_score}. The ranking statistic was the ESM-2 structural similarity to human (\texttt{human\_score}).
 
 \subsubsection*{S6.2 Reactome gene sets via msigdbr}
-Reactome gene sets were loaded with \texttt{msigdbr} (C2:CP:REACTOME) and mapped to lamprey genes via the \texttt{human\_hit} field in \texttt{evo2\_consensus\_annotation.csv}. This yields lamprey gene sets suitable for competitive testing.
+We loaded Reactome gene sets with \texttt{msigdbr} (C2:CP:REACTOME) and mapped them to lamprey genes through the consensus human-match fields in \texttt{evo2\_consensus\_annotation.csv}. We then tested those lamprey gene sets competitively while retaining a stable human-readable pathway namespace.
 
 \subsubsection*{S6.3 cameraPR analysis}
-We applied \texttt{cameraPR} (limma) to the ranked statistics and lamprey-mapped Reactome sets. P-values were adjusted using Benjamini–Hochberg FDR. Only Reactome results are reported in the main text to avoid overly broad GO terms.
+We applied \texttt{cameraPR} (limma) to the ranked statistics and lamprey-mapped Reactome sets. P-values were adjusted using Benjamini–Hochberg FDR. Only Reactome results are reported in the main text to avoid overly broad GO terms. In the main-text immune panel, we collapse overlapping Reactome labels by shared mapped lamprey driver genes before plotting them. That keeps one repeated two-gene signal from appearing as several independent conserved pathways. On the conserved side, FcERI signaling, CLEC7A/Dectin-1 signaling, downstream TCR signaling, and cross-presentation-related labels are driven chiefly by repeated hits to \textit{PSMC3} and \textit{SEM1}, and the broader antigen-processing sets add \textit{SEC61B} plus a few isolated protein-processing hits. Lamprey lacks the canonical mammalian IgE and Fc$\varepsilon$ receptor genes, so those pathway names reflect associated proteostasis and antigen-processing genes rather than bona fide IgE or Fc$\varepsilon$ receptor orthologs. On the divergent side, Dectin-2 family signaling is driven by \textit{MUC1}/\textit{MUC21}/\textit{MUC3A}/\textit{MUC7}, interferon signaling by \textit{IFI44L}/\textit{PTPN6}/\textit{TUBA4B}, and interleukin-4/interleukin-13 signaling by \textit{MCL1}/\textit{MUC1}. We therefore interpret these Reactome names as orthology-mapped modules rather than literal one-to-one mammalian pathways.
 
 \subsection*{S7. Transcription Factor Conservation}
 To evaluate regulatory remodeling without relying on broad ontology terms, we analyzed the full lamprey consensus annotation against the curated Lambert/Weirauch human transcription factor census (v1.01; $n=1{,}639$ TFs). Human TF symbols were matched to lamprey consensus calls using the \texttt{human\_hit} field when available, with fallback to the consensus \texttt{final\_name}. DNA-binding-domain family assignments were taken directly from the Lambert reference.
@@ -192,7 +208,7 @@ and the branch-shift statistic,
 \[
 \Delta S = \bar{S}_{Vert} - S_{Octopus}.
 \]
-Ortholog groups were classified using the same bilaterian and vertebrate thresholds described above, then summarized at both the ortholog-group and locus levels. This yielded 363 TF ortholog groups spanning 797 annotated lamprey loci. Family-level summaries were ranked by median $\Delta S$ and innovation fraction, which allowed us to distinguish broad TF families that are simply numerous from families that are specifically vertebrate-biased.
+We classified ortholog groups with the same bilaterian and vertebrate thresholds described above, then summarized them at both the ortholog-group and locus levels. This yielded 365 TF ortholog groups spanning 820 annotated lamprey loci. We ranked family-level summaries by median $\Delta S$ and innovation fraction so we could separate broad TF families that are simply numerous from families that are specifically vertebrate-biased.
 
 \begin{table}[ht!]
 \centering
@@ -217,12 +233,12 @@ NFATC4 & Rel & 0.9772 & 0.9588 & 0.0184 & Innovation \\
 To benchmark the full hybrid logic on a vertebrate genome with known truth, we used the Ensembl zebrafish annotation (\textit{Danio rerio}, GRCz11, release 113) as the accepted reference and the repeat-masked zebrafish genome as the degraded input sequence. The benchmark was carried out in two stages.
 
 \subsubsection*{S8.1 Raw caller-level benchmark}
-We ran BRAKER2 and Evo2 on the hard-masked zebrafish genome and compared their predicted exon intervals to the Ensembl truth annotation using strand-aware interval overlap. This provides the raw component-level benchmark reported in the main text (sensitivity, precision, and F1 at exon resolution).
+We ran BRAKER2 and Evo2 on the hard-masked zebrafish genome and compared their predicted exon intervals to the Ensembl truth annotation using strand-aware interval overlap. At exon resolution, sensitivity is the fraction of Ensembl truth exons overlapped on the correct strand by at least one predicted exon, precision is the fraction of predicted exons that overlap a truth exon on the correct strand, and F1 is the harmonic mean of the two. This provides the raw component-level benchmark reported in the main text.
 
 \subsubsection*{S8.2 Withheld-reference rescue benchmark}
 To mirror the lamprey strategy rather than comparing raw callers alone, we created a degraded Ensembl backbone by deterministically withholding 10\% of zebrafish protein-coding genes. Withholding was performed at the gene level using a stable hash of \texttt{gene\_id}, yielding 2,538 withheld genes out of 25,432 eligible protein-coding genes and leaving a reduced backbone of 22,894 genes. Because the split is deterministic, the benchmark is exactly reproducible.
 
-Masked Evo2 predictions were post-processed into transcript models, translated with the same robust ORF-selection procedure used in the lamprey pipeline, and embedded with ESM-2. Each Evo2 protein was then matched to the zebrafish truth proteome in structural space using FAISS cosine search. We evaluated a grid of structural thresholds ($S \in \{0.95, 0.9627, 0.9751, 0.99\}$) and minimum protein lengths (30, 50, 100 aa). For each setting, we retained only Evo2 models that passed the structural threshold, met the minimum protein length criterion, and did not overlap the reduced Ensembl backbone. These surviving models were then treated as candidate rescue additions.
+Masked Evo2 predictions were post-processed into transcript models, translated with the same robust ORF-selection procedure used in the lamprey pipeline, and embedded with ESM-2. Each Evo2 protein was then matched to the zebrafish truth proteome in structural space using FAISS cosine search. We evaluated a small grid spanning permissive to stringent structural thresholds, including the permissive setting reported in the main text ($S \ge 0.95$) and the strict benchmark setting ($S \ge 0.9745$), together with minimum protein lengths of 30, 50, and 100 aa. For each setting, we retained only Evo2 models that passed the structural threshold, met the minimum protein length criterion, and did not overlap the reduced Ensembl backbone. These surviving models were then treated as candidate rescue additions.
 
 \subsubsection*{S8.3 Rescue metrics}
 We report three complementary statistics for each threshold combination:
@@ -232,10 +248,13 @@ We report three complementary statistics for each threshold combination:
     \item \textbf{Full-truth gene coverage}: fraction of all eligible zebrafish truth genes represented by the reduced backbone alone versus the reduced backbone plus Evo2 rescue additions.
 \end{itemize}
 
-The permissive setting ($S \ge 0.95$, protein length $\ge 30$ aa) maximized recall but admitted many low-precision additions. For manuscript reporting we therefore emphasize a stricter setting ($S \ge 0.9751$, protein length $\ge 100$ aa), which yielded 343 non-overlapping Evo2 additions, rescued 20 of 2,538 withheld genes, and increased total truth-gene coverage from 0.9002 to 0.9010. This benchmark supports a narrow interpretation: on a severely degraded vertebrate genome, Evo2 contributes a measurable but limited rescue signal when used as a filtered augmentation layer on top of a trusted transcript backbone.
+The permissive setting ($S \ge 0.95$, protein length $\ge 30$ aa) maximized recall but admitted many low-precision additions. We emphasize a stricter setting ($S \ge 0.9745$, protein length $\ge 100$ aa), which yielded 413 non-overlapping Evo2 additions, rescued 23 of 2,538 withheld genes, and increased total truth-gene coverage from 0.9002 to 0.9011. On a severely degraded vertebrate genome, Evo2 contributes a measurable but limited rescue signal when it acts as a filtered augmentation layer on top of a trusted transcript backbone.
 
 \subsubsection*{S8.4 Benchmark summary}
-The zebrafish stress test is intentionally harsher than the lamprey production workflow. The genome is hard-masked, the backbone is artificially degraded by withholding truth genes, and Evo2 additions are evaluated only if they are non-overlapping relative to the reduced Ensembl reference. Under these conditions, the benchmark should be interpreted as a lower-bound rescue assay rather than an estimate of final annotation performance. The main conclusion is therefore qualitative and architectural: raw Evo2 predictions remain too noisy to serve as a direct vertebrate annotation backbone, but a structurally filtered subset can recover a small number of genuinely missing genes when layered conservatively onto a trusted reference.
+The zebrafish stress test is harsher than the lamprey production workflow. We hard-masked the genome, degraded the backbone by withholding truth genes, and evaluated Evo2 additions only when they stayed non-overlapping relative to the reduced Ensembl reference. Under those conditions, the benchmark reads best as a lower-bound rescue assay rather than an estimate of final annotation performance. Raw Evo2 predictions remain too noisy to serve as a direct vertebrate annotation backbone, but a filtered subset can recover a small number of genuinely missing genes when layered conservatively onto a trusted reference.
+
+\subsubsection*{S8.5 Coverage summaries for the strict and best merged settings}
+Supplementary Fig.~S1 separates the two full-truth coverage bar summaries that we removed from the main-text opening validation figure to improve print-scale readability. Panel A shows the strict benchmark setting ($S \ge 0.9745$, protein length $\ge 100$ aa). Panel B shows the best merged setting under the combined rescue objective used in the zebrafish grid search. In both cases, the comparison is the same: reduced Ensembl backbone alone versus reduced backbone plus non-overlapping Evo2 rescue additions. Supplementary Fig.~S2 preserves the full precision--recall tradeoff scatter across the same rescue grid.
 
 \subsection*{S9. Software Versions}
 \begin{table}[ht!]
@@ -250,7 +269,7 @@ FAISS & 1.7.4 \\
 BRAKER2 & 2.1.6 \\
 RepeatModeler & 2.0.4 \\
 RepeatMasker & 4.1.5 \\
-Cell Ranger & 10.0.0 \\
+Cell Ranger & 8.0.1, 10.0.0 \\
 R & 4.3.1 \\
 Python & 3.10.12 \\
 PyTorch & 2.1.0 \\
@@ -272,20 +291,53 @@ All analyses were performed on the Dartmouth Discovery HPC cluster:
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.95\linewidth]{../RESULTS/figures/scrna_benchmarking/doublet_ambient_qc.png}
-\caption{\textbf{Supplementary Fig. S1.} Doublet and ambient-RNA quality control for the lamprey immune scRNA-seq analysis. UMI-count distributions and per-cell co-expression diagnostics do not support the interpretation that the oxidative iron-handling and iron-associated lymphoid populations are dominated by technical doublets or ambient RNA contamination. These diagnostics support the main-text interpretation that the mixed lymphoid/iron-recycling signature reflects a biological state rather than a clustering artifact.}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\includegraphics[width=\linewidth]{../RESULTS/figures/zebrafish_withheld_rescue_tradeoff_bar.png}
+\textbf{(A)} Strict benchmark setting
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\includegraphics[width=\linewidth]{../RESULTS/figures/zebrafish_withheld_rescue_benchmark_bar.png}
+\textbf{(B)} Best merged setting
+\end{minipage}
+\caption{\textbf{Supplementary Fig. S1.} Full-truth coverage summaries for the two zebrafish rescue settings highlighted in the manuscript. (A) Coverage under the strict benchmark setting ($S \ge 0.9745$, protein length $\ge 100$ aa). (B) Coverage under the best merged setting from the zebrafish grid search. In both panels, the reduced Ensembl backbone alone captures most truth genes, and Evo2 rescue additions raise coverage by a small amount.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{../RESULTS/figures/zebrafish_withheld_rescue_tradeoff_scatter.png}
+\caption{\textbf{Supplementary Fig. S2.} Precision--recall tradeoff across the masked-zebrafish rescue grid. Each point represents one structural-threshold and minimum-length setting used in the rescue benchmark, and point labels mark the minimum protein-length filter. More permissive settings recover more withheld genes but lower the fraction of added Evo2 models that hit a withheld truth gene. The main-text Fig.~1C keeps only the recall grid so readers see the validation result early without carrying the full tradeoff plot in the opening figure sequence.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.80\linewidth}
+\centering
+\includegraphics[width=\linewidth]{../RESULTS/figures/suppfig_overall_pathway_lollipop.png}
+\textbf{(A)} Broad Reactome pathway landscape
+\end{minipage}
+
+\vspace{0.22cm}
+
+\begin{minipage}[t]{0.58\linewidth}
+\centering
+\includegraphics[width=\linewidth]{../RESULTS/figures/fig3_panel_c_receptor_divergence_trajectories.png}
+\textbf{(B)} Receptor / sensory divergence trajectories
+\end{minipage}
+\caption{\textbf{Supplementary Fig. S3.} Supplementary pathway-conservation views for the vertebrate innovation set. (A) Broad Reactome pathway conservation landscape across all Reactome categories. This panel shows the full top-10 up / top-10 down pathway summary, whereas the main-text Fig.~3C collapses overlapping immune Reactome labels into shared lamprey driver modules to emphasize the subset most relevant to the study's biological interpretation. (B) Representative receptor and sensory pathway trajectories, highlighting the strong outgroup drop seen for tachykinin, P2Y, and LGI-ADAM signaling. We moved these trajectories out of main-text Fig.~4 to give the full-width immune directional landscape in Fig.~4C more print-scale space.}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\linewidth]{../RESULTS/figures/scrna_benchmarking/annotation_source_per_cluster.png}
-\caption{\textbf{Supplementary Fig. S2.} Annotation support for top marker genes across lamprey immune clusters. The top-marker sets are dominated by named Ensembl genes together with many anonymous structurally supported loci; directly named rescued ortholog calls are present but do not dominate, and novel Evo2-only models contribute little to these particular cluster-defining markers. This panel therefore serves as a supplementary accounting of annotation provenance rather than as the central single-cell validation panel.}
+\caption{\textbf{Supplementary Fig. S4.} Annotation support for top marker genes across lamprey immune clusters. The top-marker sets are dominated by named Ensembl genes together with many anonymous structurally supported loci; directly named rescued ortholog calls are present but do not dominate, and novel Evo2-only models contribute little to these particular cluster-defining markers. This panel therefore serves as a supplementary accounting of annotation provenance rather than as the central single-cell validation panel.}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\linewidth]{../RESULTS/figures/suppfig_overall_pathway_lollipop.png}
-\caption{\textbf{Supplementary Fig. S3.} Broad Reactome pathway conservation landscape across the vertebrate innovation set. This panel shows the full top-10 up / top-10 down pathway summary across all Reactome categories, whereas the main-text Fig.~2C focuses specifically on immune-related pathways to emphasize the subset most relevant to the manuscript's annotation-dependent biological interpretation.}
+\includegraphics[width=0.95\linewidth]{../RESULTS/figures/scrna_benchmarking/doublet_ambient_qc.png}
+\caption{\textbf{Supplementary Fig. S5.} Doublet and ambient-RNA quality control for the lamprey immune scRNA-seq analysis. UMI-count distributions and per-cell co-expression diagnostics do not support the interpretation that the oxidative iron-handling and iron-associated VLR-linked populations are dominated by technical doublets or ambient RNA contamination. These diagnostics support the main-text interpretation that the mixed adaptive-state/iron-recycling signature reflects a biological state rather than a clustering artifact.}
 \end{figure}
 
 \bibliography{references}

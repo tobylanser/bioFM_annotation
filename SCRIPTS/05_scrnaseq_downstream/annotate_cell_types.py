@@ -20,6 +20,15 @@ sys.path.insert(0, str(CONFIG_DIR))
 
 from paths import PROJECT_HOME
 
+plt.rcParams.update({
+    'font.size': 14,
+    'axes.titlesize': 17,
+    'axes.labelsize': 15,
+    'xtick.labelsize': 14,
+    'ytick.labelsize': 14,
+    'legend.fontsize': 13,
+})
+
 BASE_DIR = PROJECT_HOME
 RESULTS_DIR = BASE_DIR / "RESULTS"
 SCRNA_FIG_DIR = RESULTS_DIR / "figures" / "scrna_benchmarking"
@@ -38,7 +47,7 @@ cell_type_map = {
     '0': 'T-like (VLRA-associated)',
     '1': 'B-like (VLRB-associated)',
     '2': 'Oxidative iron-handling',
-    '3': 'Iron-associated lymphoid',
+    '3': 'Iron-associated VLR-linked',
     '4': 'Iron-associated B-like\n(VLRB⁺/MIF⁺)',
 }
 # Short labels for dot plot y-axis
@@ -46,8 +55,15 @@ short_map = {
     '0': 'T-like',
     '1': 'B-like',
     '2': 'Oxidative iron-handling',
-    '3': 'Iron-associated lymphoid',
+    '3': 'Iron-associated VLR-linked',
     '4': 'Iron-associated B-like',
+}
+dotplot_row_map = {
+    '0': 'Cl0  T-like',
+    '1': 'Cl1  B-like',
+    '2': 'Cl2  Oxidative iron-handling',
+    '3': 'Cl3  Iron-associated VLR-linked',
+    '4': 'Cl4  Iron-associated B-like',
 }
 
 adata.obs['cell_type'] = adata.obs['leiden'].map(cell_type_map)
@@ -92,36 +108,49 @@ def save_dotplot_with_vertical_legends(dp, out_path, colorbar_title, size_title)
     ax = dp.ax_dict["mainplot_ax"]
     pos = ax.get_position()
 
-    ax.tick_params(axis='x', labelsize=9, rotation=45)
-    ax.tick_params(axis='y', labelsize=9)
+    ax.tick_params(axis='x', labelsize=17, rotation=45)
+    ax.tick_params(axis='y', labelsize=18)
+    for label in ax.get_yticklabels():
+        label.set_rotation(0)
+        label.set_ha('right')
+        label.set_va('center')
+    if "gene_group_ax" in dp.ax_dict:
+        top_ax = dp.ax_dict["gene_group_ax"]
+        top_ax.tick_params(axis='x', labelsize=16, rotation=45)
+        for label in top_ax.get_xticklabels():
+            label.set_rotation(45)
+            label.set_ha('left')
+            label.set_va('bottom')
 
     # Vertical colorbar at right edge
     color_values = dp.dot_color_df.to_numpy().astype(float)
     norm = Normalize(vmin=np.nanmin(color_values), vmax=np.nanmax(color_values))
-    cax = fig.add_axes([pos.x1 + 0.03, pos.y0 + 0.18 * pos.height, 0.015, 0.62 * pos.height])
+    cax = fig.add_axes([pos.x1 + 0.042, pos.y0 + 0.18 * pos.height, 0.014, 0.62 * pos.height])
     cbar = fig.colorbar(ScalarMappable(norm=norm, cmap=dp.cmap), cax=cax, orientation='vertical')
-    cbar.ax.tick_params(labelsize=8)
-    cbar.ax.set_title(colorbar_title, fontsize=8, pad=8)
+    cbar.ax.tick_params(labelsize=15)
+    cbar.ax.set_title(colorbar_title, fontsize=15, pad=8)
 
     # Vertical dot-size legend
-    sax = fig.add_axes([pos.x1 + 0.085, pos.y0 + 0.18 * pos.height, 0.06, 0.62 * pos.height])
+    sax = fig.add_axes([pos.x1 + 0.108, pos.y0 + 0.18 * pos.height, 0.075, 0.62 * pos.height])
     legend_levels = np.array([0.25, 0.50, 0.75, 1.00])
     legend_sizes = _dot_size_to_area(dp, legend_levels)
     yvals = np.linspace(0.15, 0.85, len(legend_levels))
     sax.scatter(np.repeat(0.38, len(legend_levels)), yvals, s=legend_sizes, color='gray',
                 edgecolor='black', linewidth=0.4, zorder=5)
     for y, level in zip(yvals, legend_levels):
-        sax.text(0.88, y, f"{int(level * 100)}%", va='center', ha='left', fontsize=8)
+        sax.text(0.88, y, f"{int(level * 100)}%", va='center', ha='left', fontsize=15)
     sax.set_xlim(0, 1.65)
     sax.set_ylim(0, 1)
     sax.axis('off')
-    sax.set_title(size_title, fontsize=8, pad=8)
+    sax.set_title(size_title, fontsize=15, pad=8)
 
     fig.savefig(out_path, dpi=300, bbox_inches='tight')
     print(f"Saved {out_path}")
     plt.close(fig)
 
 umap = adata.obsm['X_umap']
+umap_xpad = (umap[:, 0].max() - umap[:, 0].min()) * 0.03
+umap_ypad = (umap[:, 1].max() - umap[:, 1].min()) * 0.03
 clusters = adata.obs['leiden'].values
 
 # ===== FIGURE A: Side-by-side UMAP =====
@@ -142,7 +171,7 @@ ct_colors = {
     'T-like (VLRA-associated)': '#5B6C8F',
     'B-like (VLRB-associated)': '#A06A7B',
     'Oxidative iron-handling': '#6FA8A8',
-    'Iron-associated lymphoid': '#5E8B87',
+    'Iron-associated VLR-linked': '#5E8B87',
     'Iron-associated B-like\n(VLRB⁺/MIF⁺)': '#8C6B58',
 }
 for ct, color in ct_colors.items():
@@ -224,8 +253,7 @@ for g in ['CFI', 'NCOA4', 'prdx1']:
 for group in marker_groups:
     marker_groups[group] = [g for g in marker_groups[group] if g in adata.var_names]
 
-adata.obs['cluster_label'] = adata.obs.apply(
-    lambda r: f"Cl{r['leiden']} — {short_map[r['leiden']]}", axis=1)
+adata.obs['cluster_label'] = adata.obs['leiden'].map(dotplot_row_map)
 
 dp = sc.pl.dotplot(
     adata,
@@ -234,9 +262,9 @@ dp = sc.pl.dotplot(
     standard_scale='var',
     show=False,
     return_fig=True,
-    figsize=(9.5, 6.8),
+    figsize=(13.8, 9.6),
 )
-dp.style(cmap='Blues', largest_dot=175, smallest_dot=8, dot_edge_color='black', dot_edge_lw=0.25)
+dp.style(cmap='Blues', largest_dot=285, smallest_dot=18, dot_edge_color='black', dot_edge_lw=0.25)
 save_dotplot_with_vertical_legends(
     dp,
     SCRNA_FIG_DIR / "celltype_annotation_dotplot.png",
@@ -260,9 +288,9 @@ if iron_markers:
         standard_scale='var',
         show=False,
         return_fig=True,
-        figsize=(8.8, 6.2),
+        figsize=(11.0, 7.6),
     )
-    dp_iron.style(cmap='Blues', largest_dot=175, smallest_dot=8, dot_edge_color='black', dot_edge_lw=0.25)
+    dp_iron.style(cmap='Blues', largest_dot=250, smallest_dot=14, dot_edge_color='black', dot_edge_lw=0.25)
     save_dotplot_with_vertical_legends(
         dp_iron,
         RESULTS_DIR / "figures" / "fig4_panel_d_iron_recycling_markers.png",
@@ -288,7 +316,7 @@ for gene_id, display in [
         if adata.var.loc[var_name, 'n_cells'] > 3:
             vlr_lrr_markers.append((var_name, display, gene_id))
 
-fig, axes = plt.subplots(1, len(vlr_lrr_markers), figsize=(4.2 * len(vlr_lrr_markers), 4.2))
+fig, axes = plt.subplots(1, len(vlr_lrr_markers), figsize=(5.4 * len(vlr_lrr_markers), 5.3))
 if len(vlr_lrr_markers) == 1:
     axes = [axes]
 
@@ -302,25 +330,28 @@ for i, (gene, display, gene_id) in enumerate(vlr_lrr_markers):
     gene_idx = list(adata.var_names).index(gene)
     expr = X[:, gene_idx]
     
-    ax.scatter(umap[:, 0], umap[:, 1], c='lightgray', s=3, alpha=0.3, rasterized=True)
+    ax.scatter(umap[:, 0], umap[:, 1], c='lightgray', s=4, alpha=0.3, rasterized=True)
     mask = expr > 0
     if mask.sum() > 0:
         sc_plot = ax.scatter(
             umap[mask, 0], umap[mask, 1], c=expr[mask],
-            cmap='Blues', s=8, alpha=0.8, vmin=0, rasterized=True
+            cmap='Blues', s=12, alpha=0.8, vmin=0, rasterized=True
         )
-        plt.colorbar(sc_plot, ax=ax, shrink=0.6)
+        cbar = plt.colorbar(sc_plot, ax=ax, shrink=0.72)
+        cbar.ax.tick_params(labelsize=12)
     
     n_cells = int(mask.sum())
     pct = mask.mean() * 100
     ax.set_title(
         f"{display}\n{gene}\n{n_cells} cells ({pct:.1f}%)",
-        fontsize=9,
+        fontsize=12,
         fontweight='bold'
     )
     ax.set_xticks([]); ax.set_yticks([])
+    ax.set_xlim(umap[:, 0].min() - umap_xpad, umap[:, 0].max() + umap_xpad)
+    ax.set_ylim(umap[:, 1].min() - umap_ypad, umap[:, 1].max() + umap_ypad)
 
-plt.suptitle('VLR/LRR-associated rescued markers across the immune UMAP', fontsize=15, fontweight='bold', y=1.02)
+plt.suptitle('VLR/LRR-associated rescued markers across the immune UMAP', fontsize=16, fontweight='bold', y=1.02)
 plt.tight_layout()
 plt.savefig(SCRNA_FIG_DIR / "celltype_marker_features.png", dpi=300, bbox_inches='tight')
 print("Saved celltype_marker_features.png")

@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """
-Regenerate evo2_consensus_annotation.csv using the fresh Feb 26 embeddings.
+Regenerate evo2_consensus_annotation.csv using available reference embeddings.
 Adapted from step106_annotate_ensembl_orthology.py.
-Searches 87k Evo2 proteins against 4 reference species.
 """
 
 import torch
@@ -54,6 +53,16 @@ def load_embeddings(path):
     return names, matrix
 
 
+def load_optional_embeddings(label, path):
+    """Load embeddings if present; otherwise return None and continue."""
+    path_obj = Path(path)
+    if not path_obj.exists():
+        print(f"WARNING: {label} embeddings not found at {path_obj}; skipping this reference.")
+        return None
+    names, matrix = load_embeddings(str(path_obj))
+    return {"label": label, "path": str(path_obj), "names": names, "matrix": matrix}
+
+
 def faiss_search(query_mat, target_mat, target_names):
     """Cosine similarity search via FAISS."""
     q = query_mat.copy()
@@ -71,26 +80,22 @@ def faiss_search(query_mat, target_mat, target_names):
     return hits, scores
 
 
-def choose_best_vertebrate(h_gene, h_score, z_gene, z_score, s_gene, s_score):
-    candidates = [
-        ("Human", h_gene, h_score),
-        ("Zebrafish", z_gene, z_score),
-        ("Shark", s_gene, s_score),
-    ]
+def choose_best_vertebrate(candidates):
     candidates.sort(key=lambda item: item[2], reverse=True)
     best_source, best_gene, best_score = candidates[0]
-    second_score = candidates[1][2]
+    second_score = candidates[1][2] if len(candidates) > 1 else 0.0
     return best_source, best_gene, best_score, second_score
 
 
 def main():
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    output_path = Path(OUTPUT_CSV)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     
     # 1. Load references
     h_names, h_mat = load_embeddings(HUMAN_EMB)
     z_names, z_mat = load_embeddings(ZFISH_EMB)
-    s_names, s_mat = load_embeddings(SHARK_EMB)
-    o_names, o_mat = load_embeddings(OCT_EMB)
+    shark_ref = load_optional_embeddings("Shark", SHARK_EMB)
+    oct_ref = load_optional_embeddings("Octopus", OCT_EMB)
     
     # 2. Load Evo2 query (re-translated Feb 26 embeddings)
     e_names, e_mat = load_embeddings(EVO2_EMB)
@@ -113,18 +118,26 @@ def main():
     print("Searching Zebrafish...")
     z_hits, z_scores = faiss_search(e_mat, z_mat, z_names)
     
-    print("Searching Shark...")
-    s_hits, s_scores = faiss_search(e_mat, s_mat, s_names)
+    if shark_ref is not None:
+        print("Searching Shark...")
+        s_hits, s_scores = faiss_search(e_mat, shark_ref["matrix"], shark_ref["names"])
+    else:
+        s_hits = [""] * len(e_names)
+        s_scores = np.zeros(len(e_names), dtype=np.float32)
     
-    print("Searching Octopus...")
-    o_hits, o_scores = faiss_search(e_mat, o_mat, o_names)
+    if oct_ref is not None:
+        print("Searching Octopus...")
+        o_hits, o_scores = faiss_search(e_mat, oct_ref["matrix"], oct_ref["names"])
+    else:
+        o_hits = [""] * len(e_names)
+        o_scores = np.zeros(len(e_names), dtype=np.float32)
     
     # 4. Consensus annotation
     print(f"\nWriting {OUTPUT_CSV}...")
     
     n_high = n_medium = n_unchar = 0
     
-    with open(OUTPUT_CSV, 'w', newline='') as f:
+    with open(output_path, 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow([
             # NOTE: braker_id retained for backward compatibility (historical column name)
@@ -142,9 +155,13 @@ def main():
             z_gene, z_score = z_hits[i], float(z_scores[i])
             s_gene, s_score = s_hits[i], float(s_scores[i])
             o_gene, o_score = o_hits[i], float(o_scores[i])
-            best_source, best_gene, best_score, second_score = choose_best_vertebrate(
-                h_gene, h_score, z_gene, z_score, s_gene, s_score
-            )
+            vertebrate_candidates = [
+                ("Human", h_gene, h_score),
+                ("Zebrafish", z_gene, z_score),
+            ]
+            if shark_ref is not None:
+                vertebrate_candidates.append(("Shark", s_gene, s_score))
+            best_source, best_gene, best_score, second_score = choose_best_vertebrate(vertebrate_candidates)
             best_minus_second = best_score - second_score
             
             # Ensembl Lamprey hit (Self-species reference)
@@ -205,7 +222,7 @@ def main():
     print(f"  High confidence:  {n_high:,} ({100*n_high/len(e_names):.1f}%)")
     print(f"  Medium:           {n_medium:,} ({100*n_medium/len(e_names):.1f}%)")
     print(f"  Unknown:          {n_unchar:,} ({100*n_unchar/len(e_names):.1f}%)")
-    print(f"  Output: {OUTPUT_CSV}")
+    print(f"  Output: {output_path}")
     
     # Spot-check immune genes
     print(f"\n  Spot-check (Immune Families):")
