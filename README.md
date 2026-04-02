@@ -1,111 +1,54 @@
 # Lamprey Annotation
 
-This repository contains the manuscript source, analysis scripts, and pipeline utilities for the sea lamprey annotation project.
+This repository contains the manuscript source, analysis scripts, and release tooling for the sea lamprey annotation project.
 
-The current manuscript is built from:
+## Start here
 
-- `sn-article-template/lamprey_sn.tex`
-- `sn-article-template/lamprey_supplement.tex`
+- Manuscript: `sn-article-template/lamprey_sn.tex`
+- Supplement: `sn-article-template/lamprey_supplement.tex`
+- Pipeline notes: `PIPELINE_DOCUMENTATION.md`
+- GitHub cleanup and release boundary: `GITHUB_MIGRATION_CHECKLIST.md`
+- Public sync workflow: `PUBLIC_RELEASE_WORKFLOW.md`
+- Public sync script: `repo_tools/sync_public_repo_minimal.sh`
 
-The current project-level migration and cleanup guide is:
+If you maintain the live working tree, run `repo_tools/sync_public_repo_minimal.sh` after public-facing changes, then commit and push from `public_repo_minimal/`.
 
-- `GITHUB_MIGRATION_CHECKLIST.md`
+## Pipeline at a glance
 
-The local publish workflow for keeping `public_repo_minimal/` in sync lives in:
+1. Build candidate gene models from the lamprey assembly with BRAKER and Evo2.
+2. Translate, clean, and filter predicted coding loci.
+3. Embed proteins with ESM-2 and assign homologs with FAISS-based searches.
+4. Merge structural, homology, and annotation evidence into a consensus annotation set.
+5. Use that consensus set for comparative analyses, scRNA reference construction, and manuscript figures.
 
-- `PUBLIC_RELEASE_WORKFLOW.md`
-- `repo_tools/sync_public_repo_minimal.sh`
-
-Public update rule:
-
-- when you make public-facing changes, run `repo_tools/sync_public_repo_minimal.sh`
-- then commit and push from `public_repo_minimal/`
-
-## Conceptual pipeline
-
-```mermaid
-flowchart LR
-    A[Genome assembly and baseline annotation] --> B
-    B{Discovery layer} --> B1[BRAKER]
-    B --> B2[Evo2]
-    B --> B3[ANNEVO benchmark]
-    B1 --> C[Predicted coding loci and proteins]
-    B2 --> C
-    B3 --> C
-    C --> D[Translation correction and filtering]
-    D --> E[ESM-2 protein embeddings]
-    E --> F[FAISS orthology assignment]
-    F --> G[Consensus annotation and semantic rescue]
-    G --> H[Evolutionary analyses]
-    G --> I[UTR-aware scRNA reference]
-    G --> J[Manuscript figures and tables]
-```
-
-## Repository layout
-
-```text
-lamprey_annotation/
-├── README.md
-├── containers.md
-├── GITHUB_MIGRATION_CHECKLIST.md
-├── PIPELINE_DOCUMENTATION.md
-├── PUBLIC_RELEASE_WORKFLOW.md
-├── envs/
-│   ├── esm2_env.yml
-│   ├── evo2_env.yml
-│   └── star_env.yml
-├── SCRIPTS/
-│   ├── 01_evo2_pipeline/
-│   ├── 02_braker_pipeline/
-│   ├── 03_esm2_annotation/
-│   ├── 04_orthogroups/
-│   ├── 05_scrnaseq_downstream/
-│   ├── 06_validation_stress_test/
-│   ├── 07_analysis_figures/
-│   ├── 08_statistics/
-│   ├── 99_utils/
-│   ├── analysis/
-│   └── configs/
-├── repo_tools/
-│   └── sync_public_repo_minimal.sh
-└── sn-article-template/
-    ├── ANNEVO_RESPONSE_PLAN.md
-    ├── COLLEAGUE_COMMENTS_LOG.md
-    ├── lamprey_sn.tex
-    ├── lamprey_supplement.tex
-    ├── references.bib
-    ├── sn-jnl.cls
-    ├── bst/
-    └── _template_reference/
-```
-
-Quick orientation:
+## Project map
 
 - `SCRIPTS/`
-  - primary pipeline and analysis code
-- `envs/`
-  - conda environment manifests and runtime notes
-- `sn-article-template/`
-  - manuscript and supplement source files
-- `GITHUB_MIGRATION_CHECKLIST.md`
-  - release-boundary, provenance, and GitHub-prep notes
-
-## Current canonical script areas
-
+  Primary pipeline and analysis code.
 - `SCRIPTS/01_evo2_pipeline/`
-  - Evo2 launchers and environment setup
+  Evo2 launchers and environment setup.
+- `SCRIPTS/02_braker_pipeline/`
+  BRAKER production and reconstruction scripts.
 - `SCRIPTS/03_esm2_annotation/`
-  - ESM-2 embedding and orthology annotation
+  ESM-2 embedding, homology, and annotation logic.
 - `SCRIPTS/05_scrnaseq_downstream/`
-  - current manuscript scRNA analysis and figure logic
+  scRNA analysis, annotation benchmarking, and figure generation.
 - `SCRIPTS/06_validation_stress_test/`
-  - zebrafish benchmark, mkref/count wrappers, and some operational Evo2 steps
+  Zebrafish benchmark, Cell Ranger wrappers, and validation utilities.
 - `SCRIPTS/07_analysis_figures/`
-  - non-scRNA figure regeneration and derived manuscript data
+  Figure regeneration and derived manuscript tables.
 - `SCRIPTS/08_statistics/`
-  - rescue-space, TF, and supplementary statistics
-- `SCRIPTS/99_utils/`
-  - shared utility scripts used across the pipeline
+  Rescue-space, TF, and supplementary statistics.
+- `envs/`
+  Environment manifests and runtime notes.
+- `sn-article-template/`
+  Manuscript, supplement, bibliography, and response-tracking files.
+
+## License
+
+- Original code and repository-authored utility text are released under the MIT License; see `LICENSE`.
+- The manuscript and supplement source for the paper, including manuscript prose and bibliography content in `sn-article-template/`, are not covered by the MIT License and remain under separate author-controlled rights unless released under separate terms.
+- Bundled third-party template and style files retain their original notices and licenses; see `THIRD_PARTY_LICENSES.md`.
 
 ## Important caveat
 
@@ -158,26 +101,13 @@ Confirmed external lab-side assets currently used by the manuscript pipeline inc
   - local-only quarantine area for side-project material, including the separated GeneTEA class project
   - do not treat it as part of the manuscript-facing repo boundary
 
-## Recommended public repo boundary
+## Maintainer release notes
 
-If this directory is turned into the public GitHub repo, the default source tree should be:
+Use the public repo as a minimal source release.
 
-- keep:
-  - `SCRIPTS/`
-  - `envs/`
-  - `sn-article-template/` source files
-  - `README.md`
-  - `containers.md`
-  - `GITHUB_MIGRATION_CHECKLIST.md`
-- keep only if you explicitly want provenance in the public tree:
-  - `SCRIPTS/archive_2026_02_10/`
-  - selected small example outputs or tiny reference tables
-- exclude by default:
-  - `RESULTS/`
-  - `GeneTEA/`
-  - `class_projects/`
-  - `RAW_BACKUP/`
-  - local envs, local R libraries, logs, Overleaf bundles, and LaTeX build products
+- Keep: `SCRIPTS/`, `envs/`, `sn-article-template/`, `README.md`, `containers.md`, `GITHUB_MIGRATION_CHECKLIST.md`
+- Optional provenance: `SCRIPTS/archive_2026_02_10/`, selected small reference tables
+- Exclude: `RESULTS/`, `GeneTEA/`, `class_projects/`, `RAW_BACKUP/`, local envs, logs, Overleaf bundles, and LaTeX build products
 
 ## Manuscript build
 
