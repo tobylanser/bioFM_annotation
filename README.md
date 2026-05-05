@@ -17,8 +17,8 @@ If you maintain the live working tree, run `repo_tools/sync_public_repo_minimal.
 
 1. Build candidate gene models from the lamprey assembly with BRAKER and Evo2.
 2. Translate, clean, and filter predicted coding loci.
-3. Embed proteins with ESM-2 and assign homologs with FAISS-based searches.
-4. Merge structural, homology, and annotation evidence into a consensus annotation set.
+3. Embed proteins with ESM-2 and derive cross-species similarity assignments with FAISS-based searches.
+4. Merge structural, similarity, and annotation evidence into a consensus annotation set.
 5. Use that consensus set for comparative analyses, scRNA reference construction, and manuscript figures.
 
 ## Project map
@@ -34,7 +34,7 @@ If you maintain the live working tree, run `repo_tools/sync_public_repo_minimal.
 - `SCRIPTS/05_scrnaseq_downstream/`
   scRNA analysis, annotation benchmarking, and figure generation.
 - `SCRIPTS/06_validation_stress_test/`
-  Zebrafish benchmark, Cell Ranger wrappers, and validation utilities.
+  Elephant shark benchmark, Cell Ranger wrappers, and validation utilities.
 - `SCRIPTS/07_analysis_figures/`
   Figure regeneration and derived manuscript tables.
 - `SCRIPTS/08_statistics/`
@@ -97,17 +97,13 @@ Confirmed external lab-side assets currently used by the manuscript pipeline inc
   - treat as external to this repository
   - it was developed for a class side project using these data and should not be part of the manuscript-facing or default public source tree here
   - if needed for reproduction, document it as a separate dependency rather than vendoring its nested repository into this one
-- `class_projects/`
-  - local-only quarantine area for side-project material, including the separated GeneTEA class project
-  - do not treat it as part of the manuscript-facing repo boundary
-
 ## Maintainer release notes
 
 Use the public repo as a minimal source release.
 
 - Keep: `SCRIPTS/`, `envs/`, `sn-article-template/`, `README.md`, `containers.md`, `GITHUB_MIGRATION_CHECKLIST.md`
 - Optional provenance: `SCRIPTS/archive_2026_02_10/`, selected small reference tables
-- Exclude: `RESULTS/`, `GeneTEA/`, `class_projects/`, `RAW_BACKUP/`, local envs, logs, Overleaf bundles, and LaTeX build products
+- Exclude: `RESULTS/`, `GeneTEA/`, `RAW_BACKUP/`, local envs, logs, Overleaf bundles, and LaTeX build products
 
 ## Manuscript build
 
