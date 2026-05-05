@@ -316,9 +316,6 @@ These should be treated as release artifacts or regenerated outputs, not as defa
 
 ### Special-case directories needing an explicit decision
 
-- `GeneTEA/`
-  - confirmed external class-project side project; do not ship it as part of the manuscript-facing or default public repo for lamprey annotation
-  - if needed, document it as a separate dependency
 - `class_projects/`
   - local-only quarantine area for side projects; exclude it from the default lamprey manuscript repo
 - `RAW_BACKUP/`
@@ -339,7 +336,6 @@ Before initializing or attaching a GitHub remote, treat the repository boundary 
   - `GITHUB_MIGRATION_CHECKLIST.md`
 - generated or local state to exclude by default:
   - `RESULTS/`
-  - `GeneTEA/`
   - `class_projects/`
   - local libraries and virtual environments
   - cluster logs
@@ -362,7 +358,6 @@ The current best release target is a source-first repository, not a data dump. T
   - a very small curated subset of manuscript-facing example outputs
 - exclude from the default repo:
   - `RESULTS/`
-  - `GeneTEA/`
   - `RAW_BACKUP/`
   - local virtual environments and R libraries
   - scheduler logs and ad hoc local artifacts
@@ -373,13 +368,13 @@ A first-pass source-first staging tree has been assembled at:
 
 - `public_repo_staging/`
 
-This staging tree includes the recommended core public material and intentionally excludes `RESULTS/`, `GeneTEA/`, raw backups, local environments, and most runtime/build artifacts. It still includes `SCRIPTS/archive_2026_02_10/` for provenance; that directory remains an explicit final-release decision point.
+This staging tree includes the recommended core public material and intentionally excludes `RESULTS/`, raw backups, local environments, and most runtime/build artifacts. It still includes `SCRIPTS/archive_2026_02_10/` for provenance; that directory remains an explicit final-release decision point.
 
 A leaner release candidate has also been assembled at:
 
 - `public_repo_minimal/`
 
-This variant removes `SCRIPTS/archive_2026_02_10/`, drops the bundled `SCRIPTS/bin/` helper, excludes class-project GeneTEA figure-side-project launchers, and removes a small number of obvious debug leftovers. If the goal is a cleaner default GitHub starting point rather than a provenance-heavy handoff, `public_repo_minimal/` is the better base.
+This variant removes `SCRIPTS/archive_2026_02_10/`, drops the bundled `SCRIPTS/bin/` helper, and removes a small number of obvious debug leftovers. If the goal is a cleaner default GitHub starting point rather than a provenance-heavy handoff, `public_repo_minimal/` is the better base.
 
 After the follow-up pruning pass, `public_repo_minimal/` also removes many files already classified in this checklist as legacy/debug within `SCRIPTS/01_evo2_pipeline/`, `SCRIPTS/06_validation_stress_test/`, and `SCRIPTS/99_utils/`. It should now be treated as the preferred default base for a first public push.
 

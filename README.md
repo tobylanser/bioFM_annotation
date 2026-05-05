@@ -91,19 +91,13 @@ Confirmed external lab-side assets currently used by the manuscript pipeline inc
 - `/dartfs-hpc/rc/lab/F/FrostH/members/f007z2t/lamprey_annotation/integration_global_2026-03-10/`
 - `/dartfs-hpc/rc/lab/F/FrostH/members/f007z2t/lamprey_annotation/validation_stress_test/withheld_rescue_benchmark/`
 
-## External dependencies and side projects
-
-- `GeneTEA/`
-  - treat as external to this repository
-  - it was developed for a class side project using these data and should not be part of the manuscript-facing or default public source tree here
-  - if needed for reproduction, document it as a separate dependency rather than vendoring its nested repository into this one
 ## Maintainer release notes
 
 Use the public repo as a minimal source release.
 
 - Keep: `SCRIPTS/`, `envs/`, `sn-article-template/`, `README.md`, `containers.md`, `GITHUB_MIGRATION_CHECKLIST.md`
 - Optional provenance: `SCRIPTS/archive_2026_02_10/`, selected small reference tables
-- Exclude: `RESULTS/`, `GeneTEA/`, `RAW_BACKUP/`, local envs, logs, Overleaf bundles, and LaTeX build products
+- Exclude: `RESULTS/`, `RAW_BACKUP/`, local envs, logs, Overleaf bundles, and LaTeX build products
 
 ## Manuscript build
 
