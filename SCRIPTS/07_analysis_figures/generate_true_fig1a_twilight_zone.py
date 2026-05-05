@@ -44,19 +44,27 @@ CATEGORY_COLORS = {
 HIGHLIGHTS = {
     "ENSPMAG00000001780": {
         "label": "BASP1\n(no human hit)",
-        "xytext": (-8, 18),
+        "xytext": (10, 4),
+        "ha": "left",
+        "va": "bottom",
     },
     "ENSPMAG00000004750": {
         "label": "TRIM14\n25.9% identity",
-        "xytext": (42, -6),
+        "xytext": (34, -8),
+        "ha": "left",
+        "va": "center",
     },
     "ENSPMAG00000000647": {
         "label": "IL27B",
-        "xytext": (-60, -2),
+        "xytext": (8, -28),
+        "ha": "left",
+        "va": "top",
     },
     "ENSPMAG00000006761": {
         "label": "GBP4",
-        "xytext": (26, 34),
+        "xytext": (20, 28),
+        "ha": "left",
+        "va": "bottom",
     },
 }
 
@@ -176,12 +184,12 @@ def plot():
         zorder=4,
     )
     ax.text(
-        20.8,
-        THRESH_VERT + (1.0 - THRESH_VERT) * 0.315,
+        15.0,
+        THRESH_VERT + (1.0 - THRESH_VERT) * 0.43,
         f"Twilight-zone\n{twilight_n:,} genes",
         ha="center",
         va="center",
-        fontsize=17.4,
+        fontsize=16.8,
         fontweight="bold",
         color=CATEGORY_COLORS["Twilight-zone rescue"],
         bbox=dict(boxstyle="round,pad=0.30", fc="white", ec=CATEGORY_COLORS["Twilight-zone rescue"], lw=2, alpha=0.95),
@@ -212,6 +220,8 @@ def plot():
             textcoords="offset points",
             fontsize=17.0,
             fontweight="bold",
+            ha=cfg.get("ha", "left"),
+            va=cfg.get("va", "center"),
             bbox=dict(boxstyle="round,pad=0.42", fc="white", ec=color, lw=1.6, alpha=0.96),
             arrowprops=dict(arrowstyle="->", color="#333333", lw=1.4),
             zorder=7,
@@ -222,7 +232,7 @@ def plot():
     ax.set_ylim(0.85, 1.0)
     ax.set_xlabel("Sequence identity to human (%)", fontsize=23.5, fontweight="bold")
     ax.set_ylabel("Structural similarity to human (ESM-2 cosine similarity)", fontsize=23.5, fontweight="bold")
-    ax.set_title("Structural rescue remains visible after alignment fails", fontsize=25.5, fontweight="bold", pad=18)
+    ax.set_title("Structural rescue remains visible after alignment fails", fontsize=25.5, fontweight="bold", pad=24)
     ax.grid(True, alpha=0.15, linestyle=":", linewidth=0.5)
 
     xticks = [NO_HIT_XMIN + (NO_HIT_XMAX - NO_HIT_XMIN) / 2, 0, 10, 20, 30, 50, 70, 100]
@@ -239,16 +249,6 @@ def plot():
         Line2D([0], [0], color="#8A7397", lw=2.2, linestyle="--", label="Twilight cutoff (30% identity)"),
     ]
     ax.legend(handles=legend_handles, loc="lower right", fontsize=17.0, framealpha=0.95)
-
-    ax.text(
-        0.015,
-        0.015,
-        "Built from the refreshed 31,286-gene structural catalog",
-        transform=ax.transAxes,
-        fontsize=14.8,
-        color="#444444",
-        bbox=dict(facecolor="white", alpha=0.85, edgecolor="none"),
-    )
 
     plt.tight_layout()
     out_path = f"{OUTPUT_DIR}/fig1_panel_d_scatter.png"

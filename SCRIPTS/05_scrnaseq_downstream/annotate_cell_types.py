@@ -100,15 +100,48 @@ def _dot_size_to_area(dp, values):
     return scaled ** dp.size_exponent * (dp.largest_dot - dp.smallest_dot) + dp.smallest_dot
 
 
-def save_dotplot_with_vertical_legends(dp, out_path, colorbar_title, size_title):
+FIG5_DOTPLOT_FIGSIZE = (15.6, 8.2)
+
+
+def save_dotplot_with_vertical_legends(dp, out_path, colorbar_title, size_title, show_group_labels=True):
     dp.legend(show=False)
     dp.get_axes()
 
     fig = dp.fig
+    fig.set_size_inches(*FIG5_DOTPLOT_FIGSIZE, forward=True)
     ax = dp.ax_dict["mainplot_ax"]
     pos = ax.get_position()
+    gene_labels = [label.get_text() for label in ax.get_xticklabels()]
+    tick_positions = ax.get_xticks()
+    bottom_extra = 0.13
+    left_extra = 0.18
+    right_extra = 0.10
+    ax.set_position([
+        pos.x0 + left_extra,
+        pos.y0 + bottom_extra,
+        pos.width - left_extra - right_extra,
+        pos.height - bottom_extra,
+    ])
 
-    ax.tick_params(axis='x', labelsize=17, rotation=45)
+    ax.set_xticks(tick_positions)
+    ax.set_xticklabels([])
+    ax.tick_params(axis='x', bottom=True, top=False, labelbottom=False, labeltop=False, pad=8)
+    gene_label_artists = []
+    for xpos, label in zip(tick_positions, gene_labels):
+        gene_label_artists.append(
+            ax.text(
+                xpos,
+                -0.08,
+                label,
+                transform=ax.get_xaxis_transform(),
+                rotation=45,
+                ha='right',
+                va='top',
+                fontsize=17,
+                color='black',
+                clip_on=False,
+            )
+        )
     ax.tick_params(axis='y', labelsize=18)
     for label in ax.get_yticklabels():
         label.set_rotation(0)
@@ -116,13 +149,27 @@ def save_dotplot_with_vertical_legends(dp, out_path, colorbar_title, size_title)
         label.set_va('center')
     if "gene_group_ax" in dp.ax_dict:
         top_ax = dp.ax_dict["gene_group_ax"]
-        top_ax.tick_params(axis='x', labelsize=16, rotation=45)
-        for label in top_ax.get_xticklabels():
-            label.set_rotation(45)
-            label.set_ha('left')
-            label.set_va('bottom')
+        top_pos = top_ax.get_position()
+        top_ax.set_position([
+            top_pos.x0 + left_extra,
+            top_pos.y0 + bottom_extra,
+            top_pos.width - left_extra - right_extra,
+            top_pos.height,
+        ])
+        if show_group_labels:
+            top_ax.tick_params(axis='x', labelsize=16, rotation=45)
+            for label in top_ax.get_xticklabels():
+                label.set_rotation(45)
+                label.set_ha('left')
+                label.set_va('bottom')
+        else:
+            top_ax.set_xticklabels([])
+            top_ax.tick_params(axis='x', length=0, labelbottom=False, labeltop=False)
+            for text in top_ax.texts:
+                text.set_visible(False)
 
     # Vertical colorbar at right edge
+    pos = ax.get_position()
     color_values = dp.dot_color_df.to_numpy().astype(float)
     norm = Normalize(vmin=np.nanmin(color_values), vmax=np.nanmax(color_values))
     cax = fig.add_axes([pos.x1 + 0.042, pos.y0 + 0.18 * pos.height, 0.014, 0.62 * pos.height])
@@ -144,7 +191,8 @@ def save_dotplot_with_vertical_legends(dp, out_path, colorbar_title, size_title)
     sax.axis('off')
     sax.set_title(size_title, fontsize=15, pad=8)
 
-    fig.savefig(out_path, dpi=300, bbox_inches='tight')
+    fig.canvas.draw()
+    fig.savefig(out_path, dpi=300, bbox_extra_artists=gene_label_artists)
     print(f"Saved {out_path}")
     plt.close(fig)
 
@@ -262,14 +310,15 @@ dp = sc.pl.dotplot(
     standard_scale='var',
     show=False,
     return_fig=True,
-    figsize=(13.8, 9.6),
+    figsize=FIG5_DOTPLOT_FIGSIZE,
 )
 dp.style(cmap='Blues', largest_dot=285, smallest_dot=18, dot_edge_color='black', dot_edge_lw=0.25)
 save_dotplot_with_vertical_legends(
     dp,
     SCRNA_FIG_DIR / "celltype_annotation_dotplot.png",
     "Mean\nexpression",
-    "Cells\nexpressing"
+    "Cells\nexpressing",
+    show_group_labels=False,
 )
 
 # ===== FIGURE B2: Iron-recycling marker Dot Plot =====

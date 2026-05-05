@@ -69,9 +69,11 @@ def get_gene_vector(gene_token):
 print("\n=== CHECK 1: Gene Count and UMI Distributions ===")
 total_counts = X_dense.sum(axis=1)
 n_genes_detected = (X_dense > 0).sum(axis=1)
+umi_per_detected_gene = total_counts / np.maximum(n_genes_detected, 1)
 
 adata.obs['total_counts'] = total_counts
 adata.obs['n_genes_detected'] = n_genes_detected
+adata.obs['umi_per_detected_gene'] = umi_per_detected_gene
 
 for cl in unique_cl:
     mask = clusters == cl
@@ -211,15 +213,15 @@ fig, axes = plt.subplots(2, 3, figsize=(18, 10))
 
 # Row 1: QC metrics
 for ax, metric, title in zip(
-    axes[0], 
-    ['total_counts', 'n_genes_detected', 'doublet_score' if has_scrublet else 'total_counts'],
-    ['Total UMI Counts', 'Genes Detected', 'Doublet Score' if has_scrublet else 'Total UMI Counts']
+    axes[0],
+    ['total_counts', 'n_genes_detected', 'umi_per_detected_gene'],
+    ['Total UMI Counts', 'Genes Detected', 'UMI per detected gene']
 ):
     data = []
     labels = []
     for cl in unique_cl:
         mask = clusters == cl
-        vals = adata.obs[metric if metric != 'n_genes_detected' else 'n_genes'].values[mask] if metric == 'n_genes_detected' else adata.obs[metric].values[mask]
+        vals = adata.obs[metric].values[mask]
         data.append(vals)
         labels.append(f"Cl{cl}\n{cluster_labels.get(cl, cl)}")
     

@@ -15,6 +15,7 @@ SCRATCH_DIR="${PROJECT_SCRATCH}"
 CR_BIN="${CELLRANGER_BIN}"
 REF_NAME="${REF_NAME:-Lamprey_Ensembl_Plus_Evo2}"
 OUT_SUFFIX="${OUT_SUFFIX:-Ensembl_Plus_Evo2}"
+CHEMISTRY="${CHEMISTRY:-}"
 
 # Reference: v2 Structural (BRAKER + High-Confidence Evo2)
 REF_DIR="${REF_DIR:-${SCRATCH_DIR}/cellranger_references/${REF_NAME}}"
@@ -56,14 +57,26 @@ echo "Sample: ${SAMPLE_PREFIX}"
 echo "FASTQ Dir: ${FASTQ_SUBDIR}"
 echo "Reference: ${REF_DIR}"
 echo "Output ID: ${ID}"
+if [ -n "$CHEMISTRY" ]; then
+    echo "Chemistry: ${CHEMISTRY}"
+else
+    echo "Chemistry: autodetect"
+fi
 
-"$CR_BIN" count \
-    --id="$ID" \
-    --transcriptome="$REF_DIR" \
-    --fastqs="$FASTQ_SUBDIR" \
-    --sample="bamtofastq" \
-    --create-bam=true \
-    --localcores=16 \
+CR_COUNT_ARGS=(
+    --id="$ID"
+    --transcriptome="$REF_DIR"
+    --fastqs="$FASTQ_SUBDIR"
+    --sample="bamtofastq"
+    --create-bam=true
+    --localcores=16
     --localmem=120
+)
+
+if [ -n "$CHEMISTRY" ]; then
+    CR_COUNT_ARGS+=(--chemistry="$CHEMISTRY")
+fi
+
+"$CR_BIN" count "${CR_COUNT_ARGS[@]}"
 
 echo "Done: ${SAMPLE_PREFIX}"

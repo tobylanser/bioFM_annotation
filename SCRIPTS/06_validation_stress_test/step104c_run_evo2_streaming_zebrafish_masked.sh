@@ -22,6 +22,9 @@ RUN_TAG="${RUN_TAG:-cfgfix_20260316}"
 # Point to masked genome
 GENOME_FASTA="${GENOME_FASTA:-$BASE_DIR/Danio_rerio.GRCz11.dna_rm.toplevel.fa}"
 OUTPUT_DIR="${OUTPUT_DIR:-$BASE_DIR/evo2_streaming_results_masked_${RUN_TAG}}"
+NUM_SHARDS="${NUM_SHARDS:-8}"
+CONTIG_LIST_DIR="${CONTIG_LIST_DIR:-}"
+CONTIG_LIST="${CONTIG_LIST:-}"
 
 mkdir -p "$OUTPUT_DIR"
 mkdir -p "$BASE_DIR/logs"
@@ -41,6 +44,30 @@ if [[ ! -f "$GENOME_FASTA" ]]; then
     exit 1
 fi
 
+if [[ -z "$CONTIG_LIST" && -n "$CONTIG_LIST_DIR" ]]; then
+    candidate_list="${CONTIG_LIST_DIR}/batch_${SLURM_ARRAY_TASK_ID}.txt"
+    if [[ -f "$candidate_list" ]]; then
+        CONTIG_LIST="$candidate_list"
+    fi
+fi
+
+stream_args=(
+    --fasta "$GENOME_FASTA"
+    --model-path "$EVO2_MODEL_PATH"
+    --output-dir "$OUTPUT_DIR"
+)
+
+if [[ -n "$CONTIG_LIST" ]]; then
+    if [[ ! -f "$CONTIG_LIST" ]]; then
+        echo "Missing contig list: $CONTIG_LIST"
+        exit 1
+    fi
+    echo "Contig-list resume mode: $CONTIG_LIST"
+    stream_args+=(--contig-list "$CONTIG_LIST")
+else
+    stream_args+=(--shard-id "$SLURM_ARRAY_TASK_ID" --num-shards "$NUM_SHARDS")
+fi
+
 # --- EXECUTION ---
 echo "Starting Evo2 Streaming Job on MASKED GENOME (Task ID: $SLURM_ARRAY_TASK_ID)..."
 echo "Genome: $GENOME_FASTA"
@@ -58,10 +85,6 @@ singularity exec --nv --cleanenv \
     -B /dartfs-hpc/scratch/f007z2t \
     -B "$CONTAINER_TMP:/tmp" \
     "$CONTAINER" python -u "$STREAM_SCRIPT" \
-    --fasta $GENOME_FASTA \
-    --model-path $EVO2_MODEL_PATH \
-    --output-dir $OUTPUT_DIR \
-    --shard-id $SLURM_ARRAY_TASK_ID \
-    --num-shards 8
+    "${stream_args[@]}"
 
 echo "Streaming Job Complete."

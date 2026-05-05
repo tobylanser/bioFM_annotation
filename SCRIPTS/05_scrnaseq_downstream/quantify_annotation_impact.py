@@ -18,6 +18,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import seaborn as sns
+from PIL import Image
 from pathlib import Path
 import sys
 
@@ -43,6 +44,7 @@ ADATA_PATH = Path(
     )
 )
 OUTDIR = BASE_DIR / "RESULTS" / "figures" / "scrna_benchmarking"
+TABLE_DIR = BASE_DIR / "RESULTS" / "tables"
 N_TOP = 25
 
 CELL_TYPE_MAP = {
@@ -67,6 +69,19 @@ SOURCE_COLORS = {
     'Novel Evo2 Model': '#A07A5A',
 }
 CELL_TYPE_PALETTE = ['#5B6C8F', '#A06A7B', '#6FA8A8', '#5E8B87', '#8C6B58']
+FIG5_DOTPLOT_FIGSIZE = (15.6, 8.2)
+
+
+def pad_png_to_canvas(path, target_size):
+    with Image.open(path) as im:
+        if im.size == target_size:
+            return
+        padded = Image.new("RGB", target_size, "white")
+        content = im.convert("RGB")
+        x = max(0, (target_size[0] - content.width) // 2)
+        y = max(0, (target_size[1] - content.height) // 2)
+        padded.paste(content, (x, y))
+        padded.save(path)
 
 
 def _is_accession_like(value):
@@ -153,6 +168,8 @@ def build_curated_modules(adata):
 def main():
     print("Loading Hybrid immune AnnData...")
     adata = sc.read_h5ad(ADATA_PATH)
+    OUTDIR.mkdir(parents=True, exist_ok=True)
+    TABLE_DIR.mkdir(parents=True, exist_ok=True)
 
     adata.var['annotation_source'] = [
         classify_gene(name, adata.var.loc[name]) for name in adata.var_names
@@ -256,7 +273,17 @@ def main():
             module_gene_records.append({'module': module, 'gene': gene})
         sc.tl.score_genes(adata, gene_list=genes, score_name=f"{module}_score", use_raw=False)
 
-    pd.DataFrame(module_gene_records).to_csv(OUTDIR / "curated_module_gene_membership.csv", index=False)
+    module_gene_df = pd.DataFrame(module_gene_records)
+    module_gene_df.to_csv(OUTDIR / "curated_module_gene_membership.csv", index=False)
+    module_gene_df.to_csv(TABLE_DIR / "supplementary_table_s4_curated_module_gene_membership.csv", index=False)
+
+    module_summary = (
+        module_gene_df.groupby("module", sort=False)["gene"]
+        .apply(lambda genes: ", ".join(genes))
+        .reset_index(name="genes")
+    )
+    module_summary["n_genes"] = module_summary["genes"].str.count(",") + 1
+    module_summary.to_csv(TABLE_DIR / "supplementary_table_s4_curated_module_gene_sets.csv", index=False)
 
     module_cols = [f"{module}_score" for module in modules]
     module_scores = adata.obs[['leiden', 'cell_type'] + module_cols].copy()
@@ -273,7 +300,7 @@ def main():
         axis=0
     )
 
-    fig, ax = plt.subplots(figsize=(11.6, 8.0))
+    fig, ax = plt.subplots(figsize=FIG5_DOTPLOT_FIGSIZE)
     hm = sns.heatmap(
         heatmap_scaled,
         cmap='Blues',
@@ -293,8 +320,15 @@ def main():
     cbar.ax.tick_params(labelsize=15)
     cbar.set_label('Relative module score', size=16)
     plt.tight_layout()
-    plt.savefig(OUTDIR / "curated_module_scores.png", dpi=300, bbox_inches='tight')
+    plt.savefig(OUTDIR / "curated_module_scores.png", dpi=300)
     plt.close(fig)
+
+    dotplot_path = OUTDIR / "celltype_annotation_dotplot.png"
+    module_score_path = OUTDIR / "curated_module_scores.png"
+    if dotplot_path.exists():
+        with Image.open(dotplot_path) as dotplot_im:
+            pad_png_to_canvas(module_score_path, dotplot_im.size)
+            print(f"Padded {module_score_path} to match {dotplot_path}: {dotplot_im.size}")
 
     fig, axes = plt.subplots(1, 2, figsize=(17.8, 6.8), gridspec_kw={'width_ratios': [0.9, 1.55]})
 

@@ -29,7 +29,7 @@ import sys
 CONFIG_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "configs"))
 sys.path.insert(0, CONFIG_DIR)
 
-from paths import PROJECT_HOME, PROJECT_SCRATCH
+from paths import PROJECT_HOME, PROJECT_SCRATCH, PROJECT_LAB
 
 # ── CONFIG ──
 SCRATCH_DIR = str(PROJECT_SCRATCH)
@@ -39,7 +39,7 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 # Data files
 ENSEMBL_GTF = f"{HOME_DIR}/final_annotation/ensembl_plus_evo2.gtf"
-BRAKER_GTF = f"{SCRATCH_DIR}/final_annotation/braker_only.fixed.gtf"
+BRAKER_GTF = str(PROJECT_LAB / "final_annotation" / "braker_only.fixed.gtf")
 EVO2_GTF = f"{SCRATCH_DIR}/evo2_final.v3_corrected.gtf"
 
 # Consensus CSVs
@@ -134,7 +134,6 @@ def generate_fig1_panel_b():
                 f'{v:,}', ha='center', va='bottom', fontweight='bold', fontsize=13)
 
     ax.set_ylabel("Protein-Coding Gene Models", fontsize=14)
-    ax.set_title("Gene Discovery & Final Curated Reference", fontsize=16, fontweight='bold', pad=15)
     ax.set_ylim(0, max(counts) * 1.18)
 
     # Add annotation showing filtering

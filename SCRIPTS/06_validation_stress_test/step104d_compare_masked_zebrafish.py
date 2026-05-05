@@ -176,12 +176,11 @@ def main():
                       
     plt.figure(figsize=(10, 6))
     palette = {
-        "BRAKER (Masked)": "#636363",
-        "ANNEVO (Masked)": "#2166ac",
-        "Evo2 (Masked)": "#b2182b",
+        "BRAKER (Masked)": "#6B7FA8",
+        "ANNEVO (Masked)": "#7E91B8",
+        "Evo2 (Masked)": "#B57281",
     }
     sns.barplot(data=plot_df, x="Metric", y="Score", hue="Model", palette=palette)
-    plt.title("Zebrafish Masked Genome Stress Test: Structural Recovery")
     plt.ylim(0, 1.0)
     plt.ylabel("Score (0.0 - 1.0)")
     plt.grid(axis='y', linestyle='--', alpha=0.7)

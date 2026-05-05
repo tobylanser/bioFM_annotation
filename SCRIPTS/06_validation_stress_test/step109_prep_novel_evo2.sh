@@ -18,7 +18,7 @@ else
   source /dartfs-hpc/rc/home/t/f007z2t/lamprey_annotation/SCRIPTS/configs/lamprey_paths.sh
 fi
 
-GTF_FILE="${GTF_FILE:-$PROJECT_SCRATCH/functional_annotation/evo2_novel_only.gtf}"
+GTF_FILE="${GTF_FILE:-$PROJECT_LAB/functional_annotation/evo2_novel_only.gtf}"
 GENOME_FASTA="${GENOME_FASTA:-$PROJECT_SCRATCH/genome.clean.fasta}"
 OUTPUT_DIR="${OUTPUT_DIR:-$PROJECT_SCRATCH/functional_annotation}"
 

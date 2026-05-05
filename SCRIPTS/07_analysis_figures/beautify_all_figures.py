@@ -261,7 +261,6 @@ def beautify_fig1b():
             va='center', fontsize=14.0, fontweight='bold', color='#333333')
 
     ax.set_ylabel('Protein-Coding Gene Models', fontsize=16.5, fontweight='bold')
-    ax.set_title('Structural Catalog Composition', fontsize=19.0, fontweight='bold', pad=15)
     ax.set_ylim(0, max(36000, int(combined * 1.15)))
     ax.grid(axis='y', alpha=0.3)
     ax.set_axisbelow(True)
@@ -601,6 +600,32 @@ def beautify_fig2b():
     plt.savefig(OUT_DIR / "fig2_panel_b_phylo_space.png", dpi=300, bbox_inches='tight')
     print(f"Saved: {OUT_DIR / 'fig2_panel_b_phylo_space.png'}")
     plt.close()
+
+    from PIL import Image
+
+    def pad_png_to_canvas(path, target_size):
+        with Image.open(path) as im:
+            if im.size == target_size:
+                return
+            padded = Image.new("RGB", target_size, "white")
+            content = im.convert("RGB")
+            x = max(0, (target_size[0] - content.width) // 2)
+            y = max(0, (target_size[1] - content.height) // 2)
+            padded.paste(content, (x, y))
+            padded.save(path)
+
+    pair_paths = [
+        OUT_DIR / "fig2_panel_a_stratification.png",
+        OUT_DIR / "fig2_panel_b_phylo_space.png",
+    ]
+    pair_sizes = []
+    for path in pair_paths:
+        with Image.open(path) as im:
+            pair_sizes.append(im.size)
+    target_size = (max(w for w, _ in pair_sizes), max(h for _, h in pair_sizes))
+    for path in pair_paths:
+        pad_png_to_canvas(path, target_size)
+        print(f"Padded to common canvas: {path} -> {target_size}")
 
 # ============================================================================
 # FIGURE 2C: Pathway Conservation
@@ -1078,6 +1103,7 @@ def beautify_fig3a():
         ('Immune Shift', OUT_DIR / "fig3_panel_b_immune_shift_trajectories.png"),
         ('Receptor / Sensory Divergence', OUT_DIR / "fig3_panel_c_receptor_divergence_trajectories.png"),
     ]
+    saved_paths = []
     for category, out_path in single_outputs:
         fig, ax = plt.subplots(figsize=(5.0, 4.4))
         draw_single_category(ax, category, curated[category], add_ylabel=True)
@@ -1085,6 +1111,29 @@ def beautify_fig3a():
         plt.savefig(out_path, dpi=300, bbox_inches='tight')
         print(f"Saved: {out_path}")
         plt.close()
+        saved_paths.append(out_path)
+
+    from PIL import Image
+
+    def pad_png_to_canvas(path, target_size):
+        with Image.open(path) as im:
+            if im.size == target_size:
+                return
+            padded = Image.new("RGB", target_size, "white")
+            content = im.convert("RGB")
+            x = max(0, (target_size[0] - content.width) // 2)
+            y = max(0, (target_size[1] - content.height) // 2)
+            padded.paste(content, (x, y))
+            padded.save(path)
+
+    pair_sizes = []
+    for path in saved_paths[:2]:
+        with Image.open(path) as im:
+            pair_sizes.append(im.size)
+    target_size = (max(w for w, _ in pair_sizes), max(h for _, h in pair_sizes))
+    for path in saved_paths[:2]:
+        pad_png_to_canvas(path, target_size)
+        print(f"Padded to common canvas: {path} -> {target_size}")
 
 
 # ============================================================================

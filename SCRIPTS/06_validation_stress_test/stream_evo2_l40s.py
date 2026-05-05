@@ -186,11 +186,14 @@ def main():
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--shard-id", type=int, default=0)
     parser.add_argument("--num-shards", type=int, default=1)
+    parser.add_argument("--contig-list")
     parser.add_argument("--threshold", type=float, default=0.5)
     parser.add_argument("--phylo-tag", default="|D__ANIMALIA;P__CHORDATA;C__HYPEROARTIA;O__PETROMYZONTIFORMES;F__PETROMYZONTIDAE;G__PETROMYZON;S__PETROMYZON MARINUS|")
     args = parser.parse_args()
 
     device = 'cuda:0'
+    if not torch.cuda.is_available():
+        raise SystemExit("CUDA is not available inside the Evo2 job environment.")
     
     # 1. Setup and Load Evo2
     print(f"Loading Evo2 directly from {args.model_path}...")
@@ -199,17 +202,29 @@ def main():
         print("Generator loaded.")
     except Exception as e:
         print(f"Generator load failed: {e}")
-        return
+        raise SystemExit(1)
 
     # 2. Load Classifier
     classifier = load_classifier(device)
-    if classifier is None: return
+    if classifier is None:
+        raise SystemExit(1)
 
     # 3. Process Genome
     genome = pyfaidx.Fasta(args.fasta)
-    all_contigs = list(genome.keys())
-    my_contigs = [c for i, c in enumerate(all_contigs) if i % args.num_shards == args.shard_id]
-    print(f"Worker {args.shard_id}: Processing {len(my_contigs)} contigs.")
+    if args.contig_list:
+        with open(args.contig_list) as handle:
+            requested = [line.strip() for line in handle if line.strip()]
+        all_contigs = set(genome.keys())
+        missing = [c for c in requested if c not in all_contigs]
+        if missing:
+            preview = ", ".join(missing[:5])
+            raise SystemExit(f"Contigs not found in FASTA: {preview}")
+        my_contigs = requested
+        print(f"Contig-list mode: Processing {len(my_contigs)} contigs from {args.contig_list}.")
+    else:
+        all_contigs = list(genome.keys())
+        my_contigs = [c for i, c in enumerate(all_contigs) if i % args.num_shards == args.shard_id]
+        print(f"Worker {args.shard_id}: Processing {len(my_contigs)} contigs.")
 
     PHYLO_TAG = args.phylo_tag
     CHUNK_SIZE = 8192

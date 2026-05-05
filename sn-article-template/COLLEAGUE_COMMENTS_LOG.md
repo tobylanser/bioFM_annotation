@@ -806,6 +806,7 @@ Proposed action:
 
 Notes:
 - This is another preprint-cleanup and compliance issue.
+- Updated on 2026-04-29 with BioProject \texttt{PRJNA1459322} and submission \texttt{SUB16137332} in the manuscript back matter.
 
 ### C33. Specify or comment out the Code availability placeholder
 
@@ -2005,6 +2006,309 @@ Proposed action:
 
 Notes:
 - Applied in `lamprey_sn.tex` and logged here on 2026-03-28.
+
+### C83. Discussion wording: "homolog assignment" -> "cross-species similarity mapping"
+
+- Date received: 2026-04-13
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Discussion (paragraph 1)
+- Category: Writing and organization
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> [tracked change in Lanser_etal_04062026_dwComments.docx]
+
+Formulated comment:
+- Replace "but homolog assignment still becomes difficult" with "but cross-species similarity mapping still becomes difficult" for clarity and precision.
+
+Proposed action:
+- Substitute the phrase in the Discussion opening paragraph.
+
+Notes:
+- Applied in `lamprey_sn.tex` on 2026-04-13.
+
+---
+
+### C84. Results: doublet sentence reword + VLR lineage note with new citations
+
+- Date received: 2026-04-13
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Results (doublet/mixed-state paragraph)
+- Category: Scientific content
+- Priority: High
+- Status: Resolved (with citation flag)
+
+Raw comment:
+> [tracked changes in Lanser_etal_04062026_dwComments.docx; new sentence added citing PMID:40664669, PMID:37542721, and PMID:20660745]
+
+Formulated comment:
+- Change "argues against technical admixture and supports these clusters as mixed-function immune states in the lamprey blood compartment." to "argues against technical admixture and is consistent with these clusters representing mixed-function immune states in the lamprey blood compartment."
+- Append new sentence: "We note that multiple T-like VLR lineages exist in lamprey, including VLRC and additional recently described VLR classes (citations); therefore, the VLRA-associated cluster identified here likely reflects a broader T-like transcriptional state rather than a one-to-one mapping to a single receptor-defined lineage."
+
+Proposed action:
+- Apply reworded sentence and append new sentence with citations.
+
+Notes:
+- Applied in `lamprey_sn.tex` on 2026-04-13 using `\citep{guo2009lamprey}` (PMID:20660745, already in references.bib).
+- Added PMID:40664669 and PMID:37542721 to `references.bib` on 2026-04-13 and included them in the inline citation list.
+
+---
+
+### C85. Discussion: explicit VLRA/VLRB transcriptional-state clarification
+
+- Date received: 2026-04-13
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Discussion (single-cell/mixed adaptive-state paragraph)
+- Category: Scientific content
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> [tracked changes in Lanser_etal_04062026_dwComments.docx; added clarification that VLRA/VLRB labels denote transcriptional states, not direct receptor expression]
+
+Formulated comment:
+- Replace "states next to the VLRA- and VLRB-associated adaptive clusters. Those cells combine..." with expanded text clarifying that: (1) "VLRA-associated" and "VLRB-associated" denote clusters enriched for transcripts mapping to those receptor programs, not direct protein-level measurement; (2) because multiple VLR genes exist beyond VLRA and VLRB, these clusters represent broader T-like and B-like transcriptional states rather than exhaustive receptor-defined populations.
+
+Proposed action:
+- Replace the phrase in the Discussion and add two clarifying sentences before continuing with the existing text.
+
+Notes:
+- Applied in `lamprey_sn.tex` on 2026-04-13.
+
+---
+
+### C86. Supplement S5 caption: rephrase final diagnostic sentence
+
+- Date received: 2026-04-13
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Supplement / Figure S5 caption
+- Category: Writing and organization
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> [tracked change in supplement_Lanser_etal_04062026_dwComments.docx]
+
+Formulated comment:
+- Change "These diagnostics support the main-text interpretation that the mixed adaptive-state/iron-recycling signature reflects a biological state rather than a clustering artifact." to "These diagnostics are consistent with a biological origin of the mixed adaptive-state/iron-recycling signature and argue against a simple clustering artifact."
+
+Proposed action:
+- Substitute the final sentence of the Fig. S5 caption.
+
+Notes:
+- Applied in `lamprey_supplement.tex` on 2026-04-13.
+
+---
+
+### C87. Global terminology pass: avoid overclaiming homology/orthology
+
+- Date received: 2026-04-13
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Global terminology across main text and supplement
+- Category: Major scientific concerns
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> The term “homolog” has a specific meaning (shared evolutionary ancestry), and in this context we are not directly establishing that. What we have is structural similarity and embedding-based mapping, which may reflect homology but could also arise from convergent similarity. I therefore shifted wording toward “similarity-based” or “cross-species similarity mapping/assignment” to keep the claims aligned with what the data support. This applies in several places across the manuscript. Please consider updating for consistency if you come across any I missed.
+
+Formalized comment:
+- Replace residual uses of `homolog`/`ortholog` language in places where the manuscript is describing embedding-based label transfer or structural similarity mapping rather than direct demonstration of shared ancestry.
+
+Proposed action:
+- Do a global pass across `lamprey_sn.tex` and `lamprey_supplement.tex`, converting those statements to `cross-species similarity mapping`, `human-match label`, `label group`, or `structural similarity` where appropriate, while preserving true ortholog-set references in external validation contexts.
+
+Notes:
+- Applied on 2026-04-13 in `lamprey_sn.tex` and `lamprey_supplement.tex`.
+- Updated abstract, Introduction, Methods, figure captions, Discussion, and Supplementary Methods for terminology consistency.
+
+---
+
+### C88. Clarify model-level outputs versus gene-level interpretation
+
+- Date received: 2026-04-13
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Main text and supplement
+- Category: Results and interpretation
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> I tried to consistently separate model-level outputs from gene-level biological interpretation. The distinction between semantic inputs, catalog loci, and biologically distinct genes is important, especially given the scale of the rescue space. Tightening this helps the paper read as both rigorous and credible.
+
+Formalized comment:
+- Make sure the manuscript consistently distinguishes translated protein models, catalog loci, and biologically distinct genes, especially when reporting rescue-space totals and grouped annotation counts.
+
+Proposed action:
+- Tighten wording in the abstract, Methods, Discussion, and figure captions so grouped counts are described as model-, label-, or catalog-level outputs rather than direct counts of distinct genes.
+
+Notes:
+- Reinforced on 2026-04-13 during the terminology pass, including `translated protein models`, `catalog loci`, and `cross-species label groups` wording in `lamprey_sn.tex` and `lamprey_supplement.tex`.
+
+---
+
+### C89. Benchmark framing: masking versus evolutionary divergence
+
+- Date received: 2026-04-13
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Discussion / Future directions
+- Category: Major scientific concerns
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> The masking benchmark tests whether genes can be recovered when sequence information is missing, whereas a comparison across divergent vertebrates such as shark would test whether relationships can be recovered when sequence is present but no longer alignable, which is more directly aligned with the core claim of the framework.
+
+Formalized comment:
+- Acknowledge that the zebrafish masking analysis is a lower-bound stress test, but not a complete proxy for the evolutionary-comparison regime that motivates the framework.
+
+Proposed action:
+- Add one sentence in `Limitations` clarifying what the masking benchmark does and does not test, and add one sentence in `Future directions` naming a closer vertebrate benchmark such as shark as the next biologically aligned validation.
+
+Notes:
+- Applied in `lamprey_sn.tex` on 2026-04-13.
+
+---
+
+### C90. Direct reconciliation against copied Word file
+
+- Date received: 2026-04-13
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Main text / copied `Lanser_etal_04062026_dwComments.docx`
+- Category: Writing and organization
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> Tracked changes accepted from `Lanser_etal_04062026_dwComments.docx`; verify against the actual Word file rather than a summary.
+
+Formalized comment:
+- Reconcile the main manuscript TeX directly against the copied Word document so any tracked wording not captured in the earlier summary is reflected in `lamprey_sn.tex`.
+
+Proposed action:
+- Extract Duane-authored tracked changes from the `.docx`, compare them paragraph by paragraph to the LaTeX source, and apply the missing edits in the abstract, Introduction, vertebrate-cohort section, single-cell subsection title/body, and Discussion.
+
+Notes:
+- Completed on 2026-04-13 after the Word file was copied into the repository root as `Lanser_etal_04062026_dwComments.docx`.
+- Added `_duane_docx_tracked_changes.txt` in `sn-article-template/` as a local extraction aid while reconciling the tracked changes.
+
+---
+
+### C91. Direct reconciliation against copied supplement Word file
+
+- Date received: 2026-04-13
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Supplement / copied `supplement_Lanser_etal_04062026_dwComments.docx`
+- Category: Supplementary materials
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> Tracked changes accepted from `supplement_Lanser_etal_04062026_dwComments.docx`; verify against the actual Word file rather than a summary.
+
+Formalized comment:
+- Reconcile the supplement TeX directly against the copied supplement Word document so any tracked wording not captured in the earlier summary is reflected in `lamprey_supplement.tex`.
+
+Proposed action:
+- Extract Duane-authored tracked changes from the supplement `.docx`, compare them to `lamprey_supplement.tex`, and patch the supplement if needed.
+
+Notes:
+- Completed on 2026-04-13 after the Word file was copied into the repository root as `supplement_Lanser_etal_04062026_dwComments.docx`.
+- Added `_duane_supp_docx_tracked_changes.txt` in `sn-article-template/` as a local extraction aid.
+- The supplement Word file contained one Duane-authored tracked wording change, corresponding to the final sentence of Fig. S5; `lamprey_supplement.tex` already matched that wording, so no additional TeX edit was required.
+
+---
+
+### C92. Abstract wording: soften `assigns cross-species labels`
+
+- Date received: 2026-05-03
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Abstract; Results
+- Category: Results and interpretation
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> In the abstract and a few places in the Results, I would consider softening “assigns cross-species labels” to something like “derives cross-species similarity assignments,” just to keep everything aligned with the distinction between similarity and evolutionary inference.
+
+Formalized comment:
+- Replace wording that implies direct label assignment with wording that states the manuscript derives cross-species similarity assignments.
+
+Proposed action:
+- Update the abstract and the matching Results/Discussion passages to use `derives cross-species similarity assignments` or equivalent phrasing.
+
+Notes:
+- Applied in `lamprey_sn.tex` on 2026-05-03.
+
+---
+
+### C93. Terminology pass: `assignment` versus `label` versus `mapping`
+
+- Date received: 2026-05-03
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Main text terminology
+- Category: Writing and organization
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> Related to that, a quick consistency pass on “assignment” vs “label” vs “mapping” would help keep the terminology fully coherent throughout.
+
+Formalized comment:
+- Keep `mapping` for the embedding-based process, `assignment` for per-locus outputs, and `label group` for collapsed grouped summaries.
+
+Proposed action:
+- Do a focused consistency pass across the abstract, Introduction, figure caption, and Discussion to align those three terms with their intended uses.
+
+Notes:
+- Applied in `lamprey_sn.tex` on 2026-05-03.
+
+---
+
+### C94. Clarify VLRA/VLRB wording as transcript-associated cluster programs
+
+- Date received: 2026-05-03
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Results; scRNA-seq subsection
+- Category: Results and interpretation
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> The VLRA+/VLRB+ language in the abstract is fine, but just make sure the Results clearly state that these reflect transcript association rather than direct receptor measurement, and that other VLR lineages are not excluded by the clustering.
+
+Formalized comment:
+- State earlier in the scRNA Results subsection that the `VLRA+` and `VLRB+` labels denote transcript-associated cluster programs rather than direct receptor measurement, and that the clustering does not exclude additional VLR lineages.
+
+Proposed action:
+- Rewrite the first VLR-defining paragraph in the scRNA Results subsection so it states transcript association, non-exclusion of other VLR lineages, and the cluster-program interpretation before the downstream cluster descriptions.
+
+Notes:
+- Applied in `lamprey_sn.tex` on 2026-05-03.
+
+---
+
+### C95. Confirm elephant shark benchmark framing
+
+- Date received: 2026-05-03
+- From: Duane R. Wesemann, MD, PhD
+- Manuscript section: Elephant shark benchmark
+- Category: Results and interpretation
+- Priority: Low
+- Status: Resolved
+
+Raw comment:
+> The elephant shark benchmark reads well as a lower-bound stress test. I think the current framing is appropriate.
+
+Formalized comment:
+- Keep the current lower-bound stress-test framing for the elephant shark benchmark.
+
+Proposed action:
+- No text change required; confirm that the current framing remains in place.
+
+Notes:
+- Verified against `lamprey_sn.tex` on 2026-05-03. No manuscript edit was needed for this point.
 
 ## Resolved Comments
 

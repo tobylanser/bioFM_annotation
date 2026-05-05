@@ -48,7 +48,6 @@ def main() -> None:
         palette=raw_palette,
         ax=axes[0],
     )
-    axes[0].set_title("Raw Exon-Level Benchmark", fontweight="bold")
     axes[0].set_ylim(0, 1.0)
     axes[0].set_ylabel("Score")
     axes[0].grid(axis="y", alpha=0.25)
@@ -67,7 +66,6 @@ def main() -> None:
     )
     axes[1].set_xlabel("Added-model hit precision")
     axes[1].set_ylabel("Withheld-gene recall")
-    axes[1].set_title("Merged Rescue Tradeoff", fontweight="bold")
     axes[1].grid(alpha=0.25)
     axes[1].legend(
         title="Threshold / min aa",
@@ -95,10 +93,6 @@ def main() -> None:
         palette={"Reduced backbone": "#bdbdbd", "Backbone + Evo2 rescue": "#b2182b"},
         legend=False,
         ax=axes[2],
-    )
-    axes[2].set_title(
-        f"Strict setting\nS >= {strict['threshold']:.4g}, aa >= {int(strict['min_aa_length'])}",
-        fontweight="bold",
     )
     axes[2].set_ylim(0, 1.0)
     axes[2].set_ylabel("Fraction of full truth genes represented")

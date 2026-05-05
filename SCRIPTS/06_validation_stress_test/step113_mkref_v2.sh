@@ -14,7 +14,7 @@ SCRATCH_DIR="${PROJECT_SCRATCH}"
 CR_BIN="${CELLRANGER_BIN}"
 REF_NAME="${REF_NAME:-Lamprey_Ensembl_Plus_Evo2}"
 
-# Input: ENSEMBL + FILTERED EVO2 (Ensembl UTR backbone + 3,184 novel Evo2 rescues)
+# Input: ENSEMBL + FILTERED EVO2 (Ensembl UTR backbone for 10x 5' capture + 3,184 novel Evo2 rescues)
 FASTA="${FASTA:-${SCRATCH_DIR}/genome.clean.fasta}"
 GTF="${GTF:-${SCRATCH_DIR}/final_annotation/ensembl_plus_evo2.gtf}"
 
