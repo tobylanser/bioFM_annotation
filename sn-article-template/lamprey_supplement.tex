@@ -116,16 +116,16 @@ Query vectors (Lamprey) & 73,585 (Evo2 proteins) \\
 \subsubsection*{S1.4 Reference proteomes and identifier namespaces}
 The structural search used four external reference proteomes: Human, Zebrafish, Elephant Shark, and Octopus. We used Human UniProt reference proteome \texttt{UP000005640} (GRCh38.p14), Zebrafish reference proteome \texttt{UP000000437} together with the Ensembl GRCz11 genome/annotation backbone used for the stress test (release 113), Elephant Shark UniProt reference proteome \texttt{UP000314986} (assembly \texttt{Callorhinchus\_milii-6.1.3}), and Octopus (\textit{Octopus sinensis}) UniProt reference proteome \texttt{UP000515154} (assembly \texttt{O.sinensis\_v1.0}). The lamprey baseline annotation was anchored to Ensembl release 110 on assembly \texttt{Pmarinus\_7.0} (\texttt{GCA\_000466065.2}). In the comparative design, Elephant Shark (\textit{Callorhinchus milii}) served as the cartilaginous-fish gnathostome anchor. This choice was motivated by prior comparative-genomics work describing the elephant shark genome as unusually slowly evolving and therefore especially informative for reconstructing early jawed-vertebrate biology \citep{venkatesh2014elephantshark}.
 
-Lamprey features kept Ensembl stable identifiers throughout the workflow, including \texttt{ENSPMAG} gene IDs, \texttt{ENSPMAT} transcript IDs, and \texttt{ENSPMAP} protein IDs. The consensus assignment tables separate display labels from provenance. The top-hit columns for Human, Zebrafish, Elephant Shark, and Octopus retain the native accession systems of those reference proteomes, \texttt{source} records which vertebrate reference supplied the best-scoring hit, \texttt{best\_source\_hit} records the literal winning sequence label, and \texttt{final\_name} provides the display symbol once the locus exceeds the vertebrate similarity floor. That separation keeps pathway analyses and scRNA dotplots readable without hiding where each name came from. When multiple lamprey loci collapse onto the same broad cross-species family label, suffixes such as \texttt{-1} mark separate loci; in this workflow they do not denote transcript isoforms.
+Lamprey features kept Ensembl stable identifiers throughout the workflow, including \texttt{ENSPMAG} gene IDs, \texttt{ENSPMAT} transcript IDs, and \texttt{ENSPMAP} protein IDs. The consensus tables separate display names from provenance. The top-hit columns for Human, Zebrafish, Elephant Shark, and Octopus retain the native accession systems of those reference proteomes, \texttt{source} records which vertebrate reference supplied the best-scoring hit, \texttt{best\_source\_hit} records the literal winning sequence label, and \texttt{final\_name} provides the display symbol once the locus exceeds the vertebrate similarity floor. That separation keeps pathway analyses and scRNA dotplots readable without hiding where each name came from. When multiple lamprey loci collapse onto the same broad cross-species similarity family, suffixes such as \texttt{-1} mark separate loci; in this workflow they do not denote transcript isoforms.
 
 \subsection*{S2. Consensus Cross-Species Similarity Assignment}
 For each Evo2 protein embedding, we performed FAISS search against each reference proteome and recorded the top-1 hit and similarity score. Consensus identities were then assigned from the best vertebrate-supported match rather than from a fixed source order:
 
 \begin{itemize}
-    \item \textbf{High-confidence vertebrate assignment}: if the best score among Human, Zebrafish, and Elephant Shark satisfied $S \ge 0.9587$, that vertebrate source was taken as the primary structural match.
+    \item \textbf{High-confidence vertebrate similarity assignment}: if the best score among Human, Zebrafish, and Elephant Shark satisfied $S \ge 0.9587$, that vertebrate source was taken as the primary structural match.
     \item \textbf{Ambiguity downgrade}: if the best vertebrate hit exceeded the threshold but the runner-up vertebrate score fell within 0.005 cosine-similarity units, the locus was downgraded from \texttt{High} to \texttt{Medium} to indicate that the cross-species assignment was structurally close but not decisively separable.
     \item \textbf{Lamprey self-hit fallback}: if no vertebrate hit cleared the vertebrate floor and an Ensembl lamprey self-hit existed with $S_{Lamprey} \ge 0.98$, the Ensembl symbol was retained.
-    \item \textbf{Medium-confidence fallback}: if no stronger rule applied but the Human score satisfied $S_{Human} \ge 0.85$, the locus was retained as a medium-confidence assignment.
+    \item \textbf{Medium-confidence fallback}: if no stronger rule applied but the Human score satisfied $S_{Human} \ge 0.85$, the locus was retained as a medium-confidence similarity assignment.
 \end{itemize}
 
 We write these annotations to \texttt{evo2\_consensus\_annotation.csv} with the top hits and scores for all reference species, together with the winning vertebrate source, the literal winning accession, and the final display name used in downstream analyses.
@@ -206,7 +206,7 @@ We applied \texttt{cameraPR} (limma) to the ranked statistics and lamprey-mapped
 \subsection*{S7. Transcription Factor Conservation}
 To evaluate regulatory remodeling without relying on broad ontology terms, we analyzed the full lamprey consensus annotation against the curated Lambert/Weirauch human transcription factor census (v1.01; $n=1{,}639$ TFs). Human TF symbols were matched to lamprey consensus calls using the \texttt{human\_hit} field when available, with fallback to the consensus \texttt{final\_name}. DNA-binding-domain family assignments were taken directly from the Lambert reference.
 
-For each matched TF label group, we computed the mean vertebrate similarity score,
+For each matched TF group, we computed the mean vertebrate similarity score,
 \[
 \bar{S}_{Vert} = \mathrm{mean}(S_{Human}, S_{Zebrafish}, S_{ElephantShark}),
 \]
@@ -214,7 +214,7 @@ and the branch-shift statistic,
 \[
 \Delta S = \bar{S}_{Vert} - S_{Octopus}.
 \]
-We classified TF label groups with the same bilaterian and vertebrate thresholds described above, then summarized them at both the label-group and locus levels. This yielded 365 TF label groups spanning 820 annotated lamprey loci. We ranked family-level summaries by median $\Delta S$ and innovation fraction so we could separate broad TF families that are simply numerous from families that are specifically vertebrate-biased.
+We classified TF groups with the same bilaterian and vertebrate thresholds described above, then summarized them at both the group and locus levels. This yielded 365 TF groups spanning 820 annotated lamprey loci. We ranked family-level summaries by median $\Delta S$ and innovation fraction so we could separate broad TF families that are simply numerous from families that are specifically vertebrate-biased.
 
 \begin{table}[ht!]
 \centering
@@ -231,7 +231,7 @@ POU5F2 & Homeodomain/POU & 0.9790 & 0.9560 & 0.0230 & Innovation \\
 NFATC4 & Rel & 0.9772 & 0.9588 & 0.0184 & Innovation \\
 \hline
 \end{tabular}
-\caption{\textbf{Supplementary Table S3.} Representative vertebrate-biased transcription factor label groups highlighted in the main text. Values are taken from the ranked transcription-factor conservation analysis and report mean vertebrate similarity ($\bar{S}_{Vert}$), octopus similarity ($S_{Octopus}$), and the branch-shift statistic $\Delta S = \bar{S}_{Vert} - S_{Octopus}$.}
+\caption{\textbf{Supplementary Table S3.} Representative vertebrate-biased transcription factor groups highlighted in the main text. Values are taken from the ranked transcription-factor conservation analysis and report mean vertebrate similarity ($\bar{S}_{Vert}$), octopus similarity ($S_{Octopus}$), and the branch-shift statistic $\Delta S = \bar{S}_{Vert} - S_{Octopus}$.}
 \label{tab:tf_summary}
 \end{table}
 
