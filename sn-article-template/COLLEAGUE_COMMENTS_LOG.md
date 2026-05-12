@@ -2312,7 +2312,331 @@ Notes:
 
 ---
 
-### C96. Engage TranscriptFormer as concurrent work and position the paper as the annotation layer
+### C96. Make the hybrid scRNA merge strand-aware before the journal version
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Methods; scRNA reference construction
+- Category: Methods and implementation
+- Priority: High
+- Status: Open
+
+Raw comment:
+> For the hybrid reference build, the strategy to filter out Evo2 predictions that overlap Ensembl UTRs is the right call for 10x data to avoid UMI siphoning. Since 10x 5' chemistry is strand specific, Cell Ranger handles opposite strand overlaps perfectly. I wanted to ensure the custom filtering script used for the merge was strand aware. If it filtered strictly by coordinates, we might have accidentally deleted valid Evo2 genes on the reverse strand that would not have actually competed for reads.
+
+Formalized comment:
+- Patch the hybrid-reference merge so opposite-strand overlaps are retained and only same-strand read-competition conflicts are removed.
+
+Proposed action:
+- Update the RefSeq-backed scRNA merge logic to respect strand, rebuild the hybrid reference, rerun the whole-blood counts, and refresh the Methods and Results numbers.
+
+Notes:
+- Also tracked in `JOURNAL_SUBMISSION_CHECKLIST.md` as an open journal-submission item.
+
+---
+
+### C97. Do not let the elephant shark stress test carry the validation story alone
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Validation benchmark; Results framing
+- Category: Results and interpretation
+- Priority: High
+- Status: Open
+
+Raw comment:
+> The elephant shark stress test honestly hurts more than it helps when read alone — strict setting rescues 12 of 1,932 withheld genes and bumps coverage from 0.9005 to 0.9011. You're right to frame it as a lower bound, but a reviewer will read it as "the method barely works on the only ground-truth benchmark in the paper." Everything else I'd suggest flows from closing that gap.
+
+Formalized comment:
+- Keep the lower-bound framing, but pair the elephant shark stress test with stronger companion evidence before journal submission.
+
+Proposed action:
+- Add structural and benchmark context so the elephant shark panel reads as one lower-bound validation slice rather than as the sole ground-truth proof.
+
+Notes:
+- The manuscript framing can stay. The surrounding validation package needs to expand.
+
+---
+
+### C98. Promote the AlphaFold rescue/docking case study into the main Results
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Results; Discussion
+- Category: Results and interpretation
+- Priority: High
+- Status: Open
+
+Raw comment:
+> Your AlphaFold docking data is the single highest-impact addition. Build a new results section around it. The reason this lands harder than the rest of the rescue evidence is that it converts the central claim — "structural signal persists past the twilight zone" — from a statement about ESM-2 embedding cosines into a statement about actual 3D structure and, critically, preserved interaction interfaces. The chain of inference you want is: (1) rescued/alignment-dark lamprey locus, (2) AlphaFold structure matches predicted vertebrate ortholog at TM-score level, (3) AlphaFold-Multimer recovers a plausible receptor–ligand complex with reasonable ipTM/pTM, (4) interface residues are conserved or convergent with the vertebrate complex. If even one or two of your cytokine pairs sit in the alignment-dark or twilight-zone class, that becomes the strongest figure in the paper — it directly anchors the immune-biased cohort and Fig. 3D's family-expansion story to a concrete, structurally validated example. I'd lead the discussion with this case study rather than burying it.
+
+Formalized comment:
+- Build the journal-version Results and Discussion around a structural case study that connects rescue, fold, docking, and interface support.
+
+Proposed action:
+- Identify the strongest promoted cytokine case or cases, write a new structural-validation subsection, and move that example toward the front of the Discussion.
+
+Notes:
+- The current IL4R-axis output is the leading candidate set for this addition.
+
+---
+
+### C99. Add Foldseek as the structural baseline
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Results; Methods; benchmarking
+- Category: Comparative baseline
+- Priority: High
+- Status: Open
+
+Raw comment:
+> Foldseek comparison is close to mandatory at this point. It's the obvious "why didn't you just use this" question. Run Foldseek on ESMFold or AlphaFold structures of a representative slice of your catalog and compare hit recovery to the embedding-based rescue. The honest finding is probably that they're complementary — embeddings catch some divergent cases Foldseek misses because of fold-level remodeling, and Foldseek confirms a large fraction of your high-confidence calls. Either way, framing your method against Foldseek instead of just DIAMOND defangs the most predictable reviewer critique.
+
+Formalized comment:
+- Benchmark the structural rescue story against Foldseek rather than only against DIAMOND.
+
+Proposed action:
+- Run Foldseek on a representative rescued subset, compare recovery against embeddings and DIAMOND, and report agreement and disagreement directly.
+
+Notes:
+- Focused Foldseek checks already exist for the promoted IL4R lead. The journal version needs a broader comparison.
+
+---
+
+### C100. Strengthen the sequence baseline for the alignment-dark subset
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Results; Methods; benchmarking
+- Category: Comparative baseline
+- Priority: High
+- Status: Open
+
+Raw comment:
+> A more rigorous sequence baseline. Right now your "alignment-dark" claim is anchored to DIAMOND --sensitive with e-value 1e-3. Reviewers will push on this. Add HHpred/HHblits (profile–profile) and jackhmmer iterative search against UniRef on at least the alignment-dark subset, and report what fraction remain genuinely undetectable. Whatever survives that gauntlet is a much harder number to dismiss than 21,184.
+
+Formalized comment:
+- Re-derive the `alignment-dark` subset after stronger profile-based and iterative sequence searches.
+
+Proposed action:
+- Run HHpred or HHblits plus jackhmmer on the alignment-dark subset or a representative subset and update the reported counts accordingly.
+
+Notes:
+- Any locus that remains dark after this step becomes much stronger evidence for the paper's central claim.
+
+---
+
+### C101. Add synteny support for a prioritized rescued subset
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Results; Supplement
+- Category: Orthogonal support
+- Priority: Medium
+- Status: Open
+
+Raw comment:
+> Synteny support for a subset. For rescued loci that map near a predicted vertebrate ortholog, check whether flanking lamprey genes are syntenic with the vertebrate locus. Vakirlis et al. (your own citation) sets up the natural framing here. Even synteny support for 20–30% of high-confidence rescues would meaningfully shift the interpretation.
+
+Formalized comment:
+- Add locus-context support for a subset of high-confidence rescued assignments.
+
+Proposed action:
+- Test local synteny for prioritized rescued loci and add a short Results or Supplementary statement if the support rate is meaningful.
+
+Notes:
+- This should focus on manuscript-relevant loci rather than on the entire catalog.
+
+---
+
+### C102. Add a companion validation benchmark and smaller robustness analyses
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Validation; Supplement
+- Category: Robustness analysis
+- Priority: Medium
+- Status: Open
+
+Raw comment:
+> Validation on a less-divergent test case. You note this in future work, but a single supplementary figure doing the full pipeline on a moderately-annotated teleost or on hagfish — where you have real orthology truth and can compute precision/recall at the rescue-call level rather than the withheld-gene level — would do a lot of work. Hagfish is the obvious choice since it preserves the cyclostome framing.
+>
+> Smaller things worth doing: sensitivity analysis around the 0.9587/0.9745 thresholds (a curve, not a single cutoff); ablation across ESM-2 model sizes or layers so it doesn't look like a hyperparameter just happened to work; a clearer accounting of how many of the 21,391 rescue loci collapse onto distinct vertebrate families once duplicates and fragments are removed, since reviewers will absolutely re-derive this number.
+
+Formalized comment:
+- Add one more biologically aligned validation layer and strengthen the journal supplement with threshold, ablation, and deduplicated-count analyses.
+
+Proposed action:
+- Run a companion benchmark if feasible, and otherwise make sure the journal supplement includes threshold curves, an ESM-2 ablation, and a raw-versus-collapsed rescue count table.
+
+Notes:
+- The companion benchmark is the most expensive optional addition in this batch.
+
+---
+
+### C103. Elevate the hagfish companion benchmark above most remaining validation work
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Validation strategy
+- Category: Prioritization
+- Priority: High
+- Status: Open
+
+Raw comment:
+> The hagfish benchmark (Priority 3, item 8) deserves to be higher than Medium. Right now your validation rests on (a) the elephant shark stress test, which you correctly demoted, (b) the structural case study, which is one or two loci deep, and (c) various ablations and threshold curves. A precision/recall benchmark on a less-divergent vertebrate with real orthology truth at the rescue-call level is the only thing that gives you a quantitative, generalizable claim about how well the method works at the level it's actually used. Hagfish is the natural choice and the cyclostome framing is a bonus. I'd argue this matters more than the RefSeq rerun for the journal-version validation story, and I'd consider swapping their priorities if time is finite.
+
+Formalized comment:
+- For validation-facing work, the hagfish or similar companion benchmark should outrank most remaining robustness analyses and may outrank the RefSeq rerun if time is limited.
+
+Proposed action:
+- Elevate the companion benchmark in the journal checklist and make the validation-versus-production tradeoff explicit.
+
+Notes:
+- The revised checklist now states that the companion benchmark outranks the RefSeq rerun for the validation story if a schedule tradeoff is necessary.
+
+---
+
+### C104. Recompute the deduplicated rescue count before updating headline framing
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Abstract; Results; figures
+- Category: Quantification and reporting
+- Priority: High
+- Status: Open
+
+Raw comment:
+> The deduplicated rescue count (Priority 4, item 12) should happen before you do anything else that depends on the headline numbers, because it changes how the paper is framed everywhere from abstract to figures. The current "21,391 rescued loci" almost certainly contracts substantially once you collapse duplicates and fragments to distinct vertebrate-family mappings, and that contracted number is the one you want to live with in the abstract.
+
+Formalized comment:
+- Stabilize the biologically interpretable rescue count before revising abstract and figure language.
+
+Proposed action:
+- Move deduplicated rescue counting to the front of the execution order and update any manuscript-facing totals from the collapsed count rather than from the raw locus total.
+
+Notes:
+- The revised checklist now treats this as one of the first journal-submission tasks.
+
+---
+
+### C105. Treat the strand-aware merge patch as a bug fix, not as a defensive rerun
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Methods; Fig. 5
+- Category: Methods and implementation
+- Priority: High
+- Status: Open
+
+Raw comment:
+> The strand-aware merge patch is a real bug fix, not just a defensive add — depending on how many opposite-strand Evo2 loci got pruned, your gene-recovery improvement could shift up. Worth doing early since Fig. 5 numbers depend on it.
+
+Formalized comment:
+- Move the strand-aware merge patch earlier in the journal plan and treat it as a correctness fix that may change the scRNA recovery numbers.
+
+Proposed action:
+- Patch the merge early, rerun the whole-blood scRNA comparison, and then update Fig. 5 from the corrected outputs.
+
+Notes:
+- The revised checklist now labels this explicitly as a bug fix.
+
+---
+
+### C106. Avoid validation creep and keep only a small number of pillars in the main text
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Full manuscript strategy
+- Category: Writing and organization
+- Priority: High
+- Status: Open
+
+Raw comment:
+> There's a risk of validation creep where adding Foldseek, HHpred, jackhmmer, RNS, synteny, hagfish, threshold curves, ablations, and a structural case study makes the paper read defensively rather than confidently. Pick the two or three that you'd lead with in a review response and make sure those land cleanly; the rest can live in the supplement without being hyped in the main text. The RNS confidence analysis is a nice addition but I'd treat it as supplementary unless the confidence score genuinely changes a manuscript conclusion.
+
+Formalized comment:
+- Limit the main text to a small number of validation pillars and treat most robustness analyses as supplementary unless they change a core conclusion.
+
+Proposed action:
+- Add an explicit main-text guardrail to the journal checklist and demote RNS by default to a supplement-first analysis.
+
+Notes:
+- The revised checklist now names the structural case study, the strand-aware scRNA rerun, and the companion benchmark as the main-text pillars.
+
+---
+
+### C107. Run a fast RefSeq pilot overlap check before locking the structural case-study anchor
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Structural case study; featured loci
+- Category: Prioritization
+- Priority: High
+- Status: Open
+
+Raw comment:
+> The pilot check for RefSeq overlap with featured rescue examples is missing from the plan. This is the one piece from the last exchange that didn't make it into either document. Before committing to the IL4R axis (or CD83 axis) as the case study anchor, check whether the RefSeq build already names those specific loci. If RefSeq has IL4R-related genes but not the ligand, that's the strongest possible case study because the rescue is asymmetric and AlphaFold-Multimer recovers the pair. If RefSeq has both, you need a different case study locus. If RefSeq has neither, you can proceed as currently planned. This is a few hours of work and de-risks step 3, so it probably belongs as step 0 or 1.5 in the execution order — and as its own log entry, since it's the only piece of upstream information that determines what the lead figure shows.
+
+Formalized comment:
+- Add a fast RefSeq pilot overlap check before locking the lead structural case-study figure.
+
+Proposed action:
+- Check the featured rescue loci against the current RefSeq-backed baseline, record whether the receptor and ligand are already present, and use that result to decide whether the IL4R or CD83 axis stays the lead case study.
+
+Notes:
+- The revised checklist now treats this as the first gate in the execution order.
+
+---
+
+### C108. Make the two-pass deduplicated count explicit
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Abstract; Results; planning logic
+- Category: Quantification and reporting
+- Priority: High
+- Status: Open
+
+Raw comment:
+> The deduplication-versus-RefSeq ordering has an unstated tension. Step 1 of the execution order does the deduplicated count on the current Ensembl-anchored catalog, but step 5 reruns everything on RefSeq, at which point the deduplicated count has to be redone. That's fine if the goal of the early dedup is to stabilize the current numbers so the AlphaFold case study can be written against a fixed target, but it means accepting one pass of throwaway counting. The alternative is to do a fast RefSeq pilot first (one to two days, just enough to know which featured rescue examples survive) and then either commit to the RefSeq freeze before counting or proceed on Ensembl with the knowledge of what will shift. Either order is defensible, but it should be explicit which one you're choosing.
+
+Formalized comment:
+- Make it explicit whether the early deduplicated rescue count is provisional and whether it will be recomputed after the RefSeq freeze.
+
+Proposed action:
+- State in the checklist that the fast RefSeq pilot comes first, that any Ensembl-backed deduplicated count is provisional if computed early, and that the final count must be rerun on the frozen RefSeq-backed catalog.
+
+Notes:
+- The revised checklist now uses that exact two-pass structure.
+
+---
+
+### C109. Name zebrafish as the explicit fallback benchmark if hagfish is not feasible
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Validation strategy
+- Category: Prioritization
+- Priority: Medium
+- Status: Open
+
+Raw comment:
+> The hagfish fallback should be named. Step 4 says "Decide whether the hagfish benchmark is feasible now. If not, pick the best available moderately annotated vertebrate benchmark." That's correct but leaves the fallback unspecified. Zebrafish is the safer alternative — better annotated, Ensembl Compara provides clean human orthology truth, compute is similar — at the cost of giving up the cyclostome framing. Worth deciding now which way you'd fall back, because if it's zebrafish, you can start setting up the benchmark scaffolding in parallel with the hagfish feasibility check rather than serializing them.
+
+Formalized comment:
+- Name zebrafish as the explicit fallback benchmark and start its scaffolding in parallel with the hagfish feasibility check.
+
+Proposed action:
+- Update the checklist so hagfish remains the preferred benchmark but zebrafish is the declared fallback if feasibility fails or timing slips.
+
+Notes:
+- The revised checklist now states that zebrafish is the fallback and that its setup can run in parallel.
+
+---
+
+### C110. Engage TranscriptFormer as concurrent work and position the paper as the annotation layer
 
 - Date received: 2026-05-12
 - From: Post-preprint review planning
@@ -2339,7 +2663,67 @@ Proposed action:
 Notes:
 - The journal checklist now includes a dedicated TranscriptFormer item with the optional Ensembl-versus-RefSeq inference comparison as a cheap demonstration if feasible.
 
+---
+
+### C111. Make the RefSeq pilot the only gate and separate infrastructure prep from production runs
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Execution order; journal plan
+- Category: Methods and implementation
+- Priority: High
+- Status: Open
+
+Raw comment:
+> Start today — gating or fully parallel work
+> The RefSeq pilot overlap check (step 0) is the literal first job and it's a few hours of scripting. Pull each featured rescue locus — BASP1, TRIM14, IL27B, GBP4, and every cytokine pair currently in the IL4R and CD83 docking sets — query against the RefSeq lamprey annotation, and produce a small decision table with columns for receptor present/absent, ligand present/absent, annotation confidence, and a column flagging asymmetric pairs (receptor named, ligand still dark, or vice versa). The output is one CSV and one decision. Nothing else in the plan should start until this returns.
+> The deduplicated counting logic (steps 1–2) can be written today against the current Ensembl-anchored catalog. The script needs to collapse by predicted vertebrate similarity family, merge fragment-like loci within some genomic distance threshold, and report raw, family-collapsed, and fragment-merged counts as three separate numbers. Run it once now to get the provisional count; the same script runs again unchanged on the frozen RefSeq catalog later.
+> The strand-aware merge patch (step 3) is a code fix to existing merge logic. It's independent of which backbone you're on. Patch it now, regression-test on the Ensembl reference to make sure the strand logic is correct, and have it ready to apply the moment RefSeq is frozen.
+> Hagfish feasibility and zebrafish fallback scaffolding (steps 5–6) should both start now in parallel. For each species: confirm genome assembly availability, pull Ensembl Compara human orthology calls as the ground-truth set, and set up the benchmark scoring code (precision/recall at the rescue-call level against orthology truth). The benchmark scoring pipeline is the same for both species; only the inputs differ. Get both inputs staged so that whichever species clears feasibility first becomes the companion benchmark without serializing the work.
+> Build infrastructure now, defer the run
+> The AlphaFold case study analysis pipeline (step 4) can be fully built against your existing docking outputs even before the pilot check returns. The scaffolding you need: TM-score computation for monomer-against-vertebrate-ortholog comparison, ipTM/pTM extraction from the Multimer output, an interface-residue identification routine (PyMOL or PDB-level distance cutoff), interface conservation scoring against the vertebrate reference complex, and the figure-generation code. Build this on the current IL4R axis data so it's ready to point at whatever locus the pilot check selects. If the anchor changes, you swap the input PDB files and rerun; you don't rewrite the analysis.
+> Foldseek (step 8) needs a structure database before you can use it. Stage that now: pick the catalog representatives you'll search, run ESMFold or AlphaFold2 to predict structures, build the Foldseek index, and write the search and comparison scripts. The actual search waits for the final catalog, but the structure prediction is the long pole and can run in parallel with everything else.
+> HHpred/HHblits and jackhmmer (step 8) similarly need infrastructure: HHsuite installation, UniRef profile database setup, HMMER environment, and the comparison scripts that take alignment-dark loci and report what each method recovers. Get the environment and scripts working on a small test subset now; the production run on the final alignment-dark subset waits for RefSeq.
+> The RNS confidence analysis (step 9) needs the negative-control sequence set built before any of the actual scoring can happen. That construction is independent of which catalog you score, so it can start now.
+> Genuinely wait
+> The full RefSeq rerun (step 7) waits on the pilot check decision. The final deduplicated count waits on the RefSeq freeze. The final Foldseek and sequence-baseline runs wait on the final catalog. Synteny analysis and threshold curves wait on the same final catalog and aren't worth running twice.
+> One practical note on order
+> If you have GPU capacity to spare, the structure prediction for Foldseek is the longest-running parallel job and the one that benefits most from starting immediately. Begin queuing those predictions today even before the pilot check completes — the catalog representatives are stable enough that almost none of them will be invalidated by either the pilot decision or the RefSeq freeze. That's the single most leveraged use of compute time you can start right now.
+
+Formalized comment:
+- Treat the RefSeq pilot overlap check as the only blocking run, and separate script/infrastructure prep from production runs so useful work can start immediately.
+
+Proposed action:
+- Update the journal checklist to mark the pilot as the hard gate, list the prep tasks that can run now, and defer only the final catalog-level analyses until the gate returns.
+
+Notes:
+- The live checklist now has an explicit `Hard gate`, `Parallel prep`, and `Genuine waits` split that matches this instruction.
+
 ## Resolved Comments
+
+### C114. Run the IL4R case-study writing in parallel with the infrastructure work
+
+- Date received: 2026-05-12
+- From: Post-pilot planning
+- Manuscript section: Results; Discussion; execution order
+- Category: Methods and implementation
+- Priority: High
+- Status: Open
+
+Raw comment:
+> Three things fire now in parallel, one feasibility check starts beside them, and the writing runs alongside all of it. The critical-path job is the IL4R structural analysis pipeline against the existing AlphaFold docking outputs. In parallel, apply the strand-aware merge patch, rebuild the hybrid reference, rerun Cell Ranger on the two whole-blood libraries, and refresh cluster markers and module scores. Also in parallel, start ESMFold or AlphaFold2 structure predictions on the Foldseek catalog representatives. Beside that, pull the hagfish genome and Ensembl Compara orthology calls, evaluate annotation completeness, and stage the benchmark scoring code. On the writing side, draft the IL4R structural subsection now with locus-specific claims only, and draft the TranscriptFormer Discussion paragraph in the same pass since the framing is shared.
+
+Formalized comment:
+- Treat the IL4R structural analysis as the critical-path biological result and draft it now with locus-level claims only.
+- Run the strand-aware merge, the hybrid reference rebuild, and the scRNA refresh in parallel.
+- Queue the Foldseek structure-prediction jobs and start the hagfish/zebrafish benchmark scaffolding now.
+- Draft the TranscriptFormer framing alongside the IL4R subsection.
+
+Proposed action:
+- Update the manuscript with a new IL4R Results subsection, a TranscriptFormer Discussion paragraph, and scRNA wording that survives a strand-aware rerun.
+
+Notes:
+- The live checklist now has a separate `Writing now` block that matches this instruction.
 
 ### C112. Implement the RefSeq pilot overlap check and provisional rescue dedup scripts
 
@@ -2364,3 +2748,26 @@ Notes:
 - Provisional dedup summary written to `RESULTS/refseq_rerun_comparison/provisional_dedup_summary.tsv`.
 
 Move completed entries here once addressed in the manuscript.
+
+### C113. Keep the IL4R case study locus-specific and hold catalog counts until RefSeq freezes
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Results; Discussion; figure planning
+- Category: Major scientific concerns
+- Priority: High
+- Status: Open
+
+Raw comment:
+> The IL4R framing is the single biggest place this paper can over-claim. The defensible claim is a rescued cross-species similarity assignment with structural and interface-level support, not direct orthology or lamprey canonical IL4 signaling. Keep the structural narrative locus-specific, and hold catalog-wide statements until the RefSeq freeze. Also decide the figure budget now so the structural case study does not become an afterthought.
+
+Formalized comment:
+- Write the IL4R case study as a locus-level structural result with interface support, not as direct evidence for canonical lamprey IL4 signaling.
+- Keep monomer fold, multimer scores, and interface conservation separate from catalog-wide rescue counts until the RefSeq backbone is frozen.
+- Decide whether the case study displaces an existing main figure rather than adding one more crowded panel.
+
+Proposed action:
+- Draft the IL4R subsection with explicit scope limits, add placeholder language for the catalog-wide context, and decide the figure budget before final layout work.
+
+Notes:
+- This should be coordinated with the TranscriptFormer paragraph so the two arguments reinforce each other.
