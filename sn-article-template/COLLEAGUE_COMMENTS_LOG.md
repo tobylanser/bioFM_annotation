@@ -2310,6 +2310,35 @@ Proposed action:
 Notes:
 - Verified against `lamprey_sn.tex` on 2026-05-03. No manuscript edit was needed for this point.
 
+---
+
+### C96. Engage TranscriptFormer as concurrent work and position the paper as the annotation layer
+
+- Date received: 2026-05-12
+- From: Post-preprint review planning
+- Manuscript section: Introduction; Discussion; optional supplement
+- Category: Related work / positioning
+- Priority: Medium
+- Status: Open
+
+Raw comment:
+> TranscriptFormer is a near-must-cite for your journal version, and it's actually a gift more than a threat. A few reasons it matters specifically to your paper, and then thoughts on how to integrate.
+> Why it's directly relevant. The architectural overlap is unusually close: TranscriptFormer uses ESM-2 protein embeddings as gene tokens, which is the exact same protein language model you use for cross-species similarity. Both papers are essentially betting that ESM-2 carries usable cross-species signal — they bet it at the cell level (gene tokens feed into a transformer that learns cell representations), you bet it at the gene/protein level (embedding similarity does the annotation transfer). That shared premise means TranscriptFormer's main result — that cross-species cell-type classification holds out to ~685 Myr divergence — is independent validation of the underlying ESM-2 cross-species signal hypothesis. You should be citing it as supporting evidence, not avoiding it.
+> They evaluated on lamprey. This is the single most important specific connection. TranscriptFormer used the Lamanna et al. 2023 lamprey neural cell type atlas (E-MTAB-11087) as an out-of-distribution evaluation species — lamprey was not in their training set. That means there is now a published, high-profile demonstration that ESM-2-derived cross-species models work on lamprey transcriptomic data, but only as well as the underlying gene annotation allows. Their lamprey performance is constrained by whatever gene-set was in Ensembl at the time, which is precisely what your framework expands. That's a clean discussion-level argument and doesn't require you to rerun anything of theirs.
+> The framing that works best. Position your paper as the annotation layer that downstream cell-level foundation models depend on. TranscriptFormer and similar models take a gene annotation as given and learn from expression patterns over that gene set. For deeply divergent species, the gene set itself is the bottleneck — if half the protein-coding genes are missing or unnamed, the cell-level model has nothing to attend to. Your framework expands that gene set in exactly the species where these cell-level models struggle most. Two paragraphs in the Discussion can make this point cleanly: cell-level cross-species foundation models work; their headroom on divergent species is bounded by annotation quality; rescue-style annotation closes that headroom; cell-level and gene-level foundation models compose rather than compete.
+> Where to cite, concretely. Introduction: one sentence acknowledging TranscriptFormer alongside UCE and scPRINT as concurrent ESM-2-based cross-species foundation models at the cell level, with your work positioned as addressing the upstream annotation problem they take for granted. Methods scRNA reference section: a short note that downstream cross-species cell-level models depend on the quality of the underlying gene annotation, which motivates the UTR-aware hybrid reference. Discussion: the longer treatment described above, ideally with the explicit observation that TranscriptFormer's lamprey evaluation used the unannotated Ensembl baseline. You can make this point factually without claiming you've benchmarked TranscriptFormer yourself.
+> Optional high-value experiment. If you want one concrete demonstration that ties the two papers together, you could run TranscriptFormer on your whole-blood lamprey data twice — once with the Ensembl-anchored gene set and once with your RefSeq+Evo2 hybrid gene set — and report whether cell-type classification or embedding quality improves with the expanded annotation. That single supplementary panel would be the cleanest possible demonstration that better annotations translate into better downstream foundation-model performance, and it costs you one inference run rather than any new training. But — given how thoroughly scoped your current plan already is, this firmly belongs in the "only if it's cheap" bucket. The framing-based integration above is sufficient on its own; the inference experiment is upside.
+> One thing to be careful about. Don't claim TranscriptFormer "fails" on lamprey or that your annotations would have rescued it — their lamprey F1 isn't catastrophic, and you don't have the benchmark to back that claim. The defensible claim is structural: cell-level cross-species models are bounded by their input gene set, and your framework expands that gene set in the regime where the bound bites hardest. That's a positioning argument, not a benchmarking claim.
+
+Formalized comment:
+- Cite TranscriptFormer as concurrent ESM-2-based cross-species work at the cell level and position the manuscript as the annotation layer that those downstream models depend on.
+
+Proposed action:
+- Add TranscriptFormer to the Introduction and Discussion, keep the claim factual, and treat any direct inference comparison as an optional stretch goal rather than a required validation task.
+
+Notes:
+- The journal checklist now includes a dedicated TranscriptFormer item with the optional Ensembl-versus-RefSeq inference comparison as a cheap demonstration if feasible.
+
 ## Resolved Comments
 
 Move completed entries here once addressed in the manuscript.
