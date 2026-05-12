@@ -2341,4 +2341,26 @@ Notes:
 
 ## Resolved Comments
 
+### C112. Implement the RefSeq pilot overlap check and provisional rescue dedup scripts
+
+- Date received: 2026-05-12
+- From: Journal submission build-out
+- Manuscript section: RefSeq pilot; rescue deduplication; execution order
+- Category: Methods and implementation
+- Priority: High
+- Status: Resolved
+
+Formalized comment:
+> Build the RefSeq pilot overlap check against the frozen sea-lamprey RefSeq release and the current docking exports, and build a provisional deduplication script that can run on the current Ensembl-anchored catalog now and on the frozen RefSeq catalog later.
+
+Proposed action:
+- Add a RefSeq pilot script that resolves the featured single-locus examples and the IL4R/CD83 axis loci against the frozen RefSeq consensus tables.
+- Add a rescue dedup script that filters by the manuscript rescue threshold, collapses by family, merges same-strand fragments within a configurable distance, and reports raw, family-collapsed, and fragment-merged counts.
+
+Notes:
+- Implemented at `SCRIPTS/08_statistics/build_refseq_pilot_overlap_check.py` and `SCRIPTS/08_statistics/build_provisional_dedup_summary.py`.
+- Pilot output written to `RESULTS/refseq_rerun_comparison/refseq_pilot_overlap_check.csv`.
+- Pilot decision: `asymmetric pair` for the IL4R axis, `anchor invalid` for the CD83 axis, overall `asymmetric pair`.
+- Provisional dedup summary written to `RESULTS/refseq_rerun_comparison/provisional_dedup_summary.tsv`.
+
 Move completed entries here once addressed in the manuscript.
