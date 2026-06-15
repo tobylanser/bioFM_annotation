@@ -3,7 +3,7 @@
 Genome-wide transcription factor conservation analysis for the lamprey project.
 
 This uses the curated Lambert/Weirauch human TF compendium rather than GO terms,
-then maps the TF symbols onto the Ensembl + Evo2 consensus orthology calls.
+then maps the TF symbols onto the RefSeq+Evo2 consensus orthology calls.
 """
 
 from __future__ import annotations
@@ -21,13 +21,14 @@ import seaborn as sns
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
 sys.path.insert(0, str(CONFIG_DIR))
 
-from paths import PROJECT_HOME, PROJECT_SCRATCH
+from paths import PROJECT_HOME, PROJECT_SCRATCH, PROJECT_LAB
 
 BASE_DIR = PROJECT_HOME
-SCRATCH_DIR = PROJECT_SCRATCH / "final_annotation"
+SCRATCH_DIR = PROJECT_SCRATCH / "final_annotation_refseq"
+LAB_DIR = PROJECT_LAB / "final_annotation_refseq"
 
-ENSEMBL_CSV = SCRATCH_DIR / "ensembl_consensus_annotation.csv"
-EVO2_CSV = Path(os.environ.get("EVO2_CSV", str(SCRATCH_DIR / "evo2_consensus_annotation_cfgfix_20260316.csv")))
+BASELINE_CSV = Path(os.environ.get("BASELINE_CSV", str(LAB_DIR / "refseq_consensus_annotation.csv")))
+EVO2_CSV = Path(os.environ.get("EVO2_CSV", str(SCRATCH_DIR / "evo2_consensus_annotation_refseq_20260520_frozen.csv")))
 TF_REF = BASE_DIR / "RESULTS" / "data" / "reference" / "lambert_human_tfs_v1.01.csv"
 
 OUT_TABLE_DIR = BASE_DIR / "RESULTS" / "tables"
@@ -71,12 +72,19 @@ def classify_origin(row: pd.Series) -> str:
 
 
 def load_consensus() -> tuple[pd.DataFrame, pd.DataFrame]:
-    ens = pd.read_csv(ENSEMBL_CSV).copy()
+    ens = pd.read_csv(BASELINE_CSV).copy()
     evo = pd.read_csv(EVO2_CSV).copy()
 
-    ens["dataset"] = "Ensembl"
+    ens["dataset"] = "RefSeq baseline"
     evo["dataset"] = "Evo2"
-    ens["id"] = ens["ensembl_id"].astype(str).str.split(".").str[0]
+    if "ensembl_id" in ens.columns:
+        ens["id"] = ens["ensembl_id"].astype(str).str.split(".").str[0]
+    elif "refseq_protein_id" in ens.columns:
+        ens["id"] = ens["refseq_protein_id"].astype(str)
+    elif "gene_id" in ens.columns:
+        ens["id"] = ens["gene_id"].astype(str)
+    else:
+        raise ValueError(f"Baseline CSV has no recognizable ID column: {BASELINE_CSV}")
     evo["id"] = evo["braker_id"].astype(str)
 
     combined = pd.concat([ens, evo], ignore_index=True, sort=False)

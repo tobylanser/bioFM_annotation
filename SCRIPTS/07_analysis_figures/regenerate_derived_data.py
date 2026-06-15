@@ -21,6 +21,7 @@ OUTPUT_DIR = f"{SCRATCH_DIR}/final_annotation"
 RESULTS_TABLES_DIR = os.path.join(str(PROJECT_HOME), "RESULTS", "tables")
 RESULTS_DATA_DIR = os.path.join(str(PROJECT_HOME), "RESULTS", "data", "multi_species")
 CONSENSUS_CSV = os.environ.get("CONSENSUS_CSV", f"{OUTPUT_DIR}/evo2_consensus_annotation_cfgfix_20260316.csv")
+BASELINE_CSV = os.environ.get("BASELINE_CSV", "")
 
 # Thresholds from refreshed empirical nulls
 THRESH_VERT = float(os.environ.get("THRESH_VERT", "0.9586894512176514"))
@@ -31,6 +32,19 @@ def regenerate_immune_gene_table():
     """Extract immune gene conservation scores across species."""
     print("=== Regenerating immune_gene_evolution.csv ===")
     df = pd.read_csv(CONSENSUS_CSV)
+    if BASELINE_CSV and os.path.exists(BASELINE_CSV):
+        df_base = pd.read_csv(BASELINE_CSV)
+        # Normalize baseline schema to consensus-like fields.
+        if "refseq_protein_id" in df_base.columns and "braker_id" not in df_base.columns:
+            df_base = df_base.rename(columns={"refseq_protein_id": "braker_id"})
+        for col in df.columns:
+            if col not in df_base.columns:
+                df_base[col] = np.nan
+        for col in df_base.columns:
+            if col not in df.columns:
+                df[col] = np.nan
+        df = pd.concat([df, df_base[df.columns]], ignore_index=True)
+        print(f"  Included baseline rows from {BASELINE_CSV}: {len(df_base):,}")
 
     # Curated list of immune genes of interest (from original analysis)
     immune_genes = [
@@ -95,6 +109,24 @@ def regenerate_pathway_table():
     """Regenerate pathway conservation results using cameraPR via R subprocess."""
     print("\n=== Regenerating pathway_conservation_results.csv ===")
 
+    score_source_csv = CONSENSUS_CSV
+    if BASELINE_CSV and os.path.exists(BASELINE_CSV):
+        combined_tmp = "/tmp/combined_consensus_for_pathways.csv"
+        df_evo = pd.read_csv(CONSENSUS_CSV)
+        df_base = pd.read_csv(BASELINE_CSV)
+        if "refseq_protein_id" in df_base.columns and "braker_id" not in df_base.columns:
+            df_base = df_base.rename(columns={"refseq_protein_id": "braker_id"})
+        for col in df_evo.columns:
+            if col not in df_base.columns:
+                df_base[col] = np.nan
+        for col in df_base.columns:
+            if col not in df_evo.columns:
+                df_evo[col] = np.nan
+        df_combined = pd.concat([df_evo, df_base[df_evo.columns]], ignore_index=True)
+        df_combined.to_csv(combined_tmp, index=False)
+        score_source_csv = combined_tmp
+        print(f"  Using combined baseline+Evo2 score source for pathways: {len(df_combined):,} rows")
+
     r_script = f"""
 library(limma)
 library(dplyr)
@@ -110,7 +142,7 @@ if (!requireNamespace("msigdbr", quietly=TRUE)) {{
 library(msigdbr)
 
 # Load consensus annotation
-df <- read.csv("{CONSENSUS_CSV}")
+df <- read.csv("{score_source_csv}")
 
 # Use human_score as the ranking statistic
 scores <- as.numeric(df$human_score)

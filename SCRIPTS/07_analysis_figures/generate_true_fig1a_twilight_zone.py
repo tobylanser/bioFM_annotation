@@ -42,29 +42,17 @@ CATEGORY_COLORS = {
 
 
 HIGHLIGHTS = {
-    "ENSPMAG00000001780": {
+    "XP_032827012": {
         "label": "BASP1\n(no human hit)",
         "xytext": (10, 4),
         "ha": "left",
         "va": "bottom",
     },
-    "ENSPMAG00000004750": {
-        "label": "TRIM14\n25.9% identity",
+    "XP_032806277": {
+        "label": "TRIM14\n25.1% identity",
         "xytext": (34, -8),
         "ha": "left",
         "va": "center",
-    },
-    "ENSPMAG00000000647": {
-        "label": "IL27B",
-        "xytext": (8, -28),
-        "ha": "left",
-        "va": "top",
-    },
-    "ENSPMAG00000006761": {
-        "label": "GBP4",
-        "xytext": (20, 28),
-        "ha": "left",
-        "va": "bottom",
     },
 }
 

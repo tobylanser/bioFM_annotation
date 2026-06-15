@@ -9,8 +9,12 @@ sys.path.insert(0, str(CONFIG_DIR))
 
 from paths import PROJECT_HOME, PROJECT_SCRATCH
 
-ENSEMBL_CSV = PROJECT_SCRATCH / "final_annotation" / "ensembl_consensus_annotation.csv"
-EVO2_CSV = PROJECT_SCRATCH / "final_annotation" / "evo2_consensus_annotation.csv"
+SYMBOL_MAP = Path(
+    os.environ.get(
+        "SYMBOL_MAP",
+        str(PROJECT_HOME / "RESULTS" / "tables" / "structural_rescue_symbol_map.csv"),
+    )
+)
 OUTPUT_CSV = PROJECT_HOME / "RESULTS" / "tables" / "supplementary_table3_gene_family_expansion.csv"
 
 def get_gene_count(names, condition):
@@ -18,20 +22,19 @@ def get_gene_count(names, condition):
 
 def main():
     os.makedirs(OUTPUT_CSV.parent, exist_ok=True)
-    
-    # This table summarizes the broader named annotation catalogs used to build
-    # the manuscript reference resources, not just the stricter UTR-aware scRNA
-    # quantification subset.
-    df_ens = pd.read_csv(ENSEMBL_CSV)
-    ensembl_names = df_ens['final_name'].tolist()
-    
-    df_evo = pd.read_csv(EVO2_CSV)
-    df_evo = df_evo[df_evo['confidence'] == 'High']
-    # Novel only
-    ensembl_set = set(df_ens['final_name'].dropna().str.upper())
-    df_evo_novel = df_evo[~df_evo['final_name'].str.upper().isin(ensembl_set)]
-    novel_names = df_evo_novel['final_name'].tolist()
-    
+
+    # Source of truth post-RefSeq switchover: the structural rescue symbol map
+    # carries `origin` (Baseline=RefSeq vs Evo2) plus a resolved `human_symbol`
+    # for the Evo2 side. The pre-RefSeq ensembl_consensus_annotation.csv and
+    # evo2_consensus_annotation.csv are no longer maintained.
+    m = pd.read_csv(SYMBOL_MAP, low_memory=False)
+    baseline_names = m[m['origin'] == 'Baseline']['display_name'].dropna().tolist()
+    evo2_sub = m[m['origin'] == 'Evo2'].copy()
+    evo2_sub['family_name'] = evo2_sub['human_symbol'].where(
+        evo2_sub['human_symbol'].notna(), evo2_sub['display_name']
+    )
+    novel_names = evo2_sub['family_name'].dropna().tolist()
+    ensembl_names = baseline_names
     combined_names = ensembl_names + novel_names
     
     families = {
@@ -56,7 +59,7 @@ def main():
             'Ensembl_Baseline_Count': base_count,
             'Evo2_Novel_Rescued': novel_count,
             'Combined_Total_Count': combined_count,
-            'Fold_Increase': f"{combined_count / max(1, base_count):.2f}x" if base_count > 0 else f"{combined_count}x (From zero)"
+            'Fold_Increase': f"{combined_count / max(1, base_count):.2f}x" if base_count > 0 else f"{combined_count}.00x"
         })
         
     df_results = pd.DataFrame(results)

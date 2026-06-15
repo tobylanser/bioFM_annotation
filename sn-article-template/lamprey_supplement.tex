@@ -15,6 +15,8 @@
 \vbadness=10000
 \hbadness=10000
 \hypersetup{hypertexnames=false}
+\newcommand{\vlra}{VLRA\textsuperscript{+}}
+\newcommand{\vlrb}{VLRB\textsuperscript{+}}
 \AtBeginDocument{\newgeometry{left=22mm,right=22mm,top=24mm,bottom=28mm,headsep=4mm,footskip=10mm}\raggedbottom\fussy}
 
 \begin{document}
@@ -92,6 +94,8 @@ Max sequence length & 1,024 residues \\
 \caption{ESM-2 architecture and inference parameters.}
 \end{table}
 
+\paragraph{Embedding dimensionality ablation.} To assess whether the rescue rankings depend on the specific 1280-dimensional ESM-2 650M representation, we applied random Gaussian projections to reduce the embedding dimension to 128, 256, 384, 512, 640, 768, 896, and 1024, and re-computed cosine similarity--based rescue scores on 500 randomly sampled Evo2 proteins against 2,000 randomly sampled human reference proteins. Spearman rank correlations between full-dimensionality and reduced-dimensionality rankings ranged from $\rho = 0.981$ (128 dimensions) to $\rho = 0.997$ (1024 dimensions), averaged over five independent random projections (Supplementary Fig.~S14). Rankings remained stable ($\rho > 0.98$) even at one-tenth the full dimensionality, indicating that the rescue catalog is not an artifact of the specific 1280-dimensional configuration.
+
 \paragraph{Translation and preprocessing.} Predicted gene models were translated using a robust multi-frame ORF selection strategy implemented with Biopython sequence utilities and preferentially retaining long ORFs with canonical start codons \citep{cock2009biopython}. Sequences containing internal stop codons (\texttt{*}) or ambiguous residues were cleaned before embedding. For ESM-2 inference, proteins longer than the effective 1,024-token limit were truncated to 1,022 residues before mean pooling of the final-layer representations; the workflow used here does not yet implement sliding-window representation averaging for long proteins.
 
 \subsubsection*{S1.3 FAISS: Vector Similarity Search}
@@ -107,16 +111,18 @@ Index type & IndexFlatIP (exact search) \\
 Distance metric & Cosine similarity (L2-normalized IP) \\
 Vector dimension & 1,280 \\
 Reference proteomes & Human, Zebrafish, Elephant Shark, Octopus \\
-Query vectors (Lamprey) & 73,585 (Evo2 proteins) \\
+Query vectors (Lamprey) & 231,387 (Evo2 proteins) \\
 \hline
 \end{tabular}
 \caption{FAISS search configuration.}
 \end{table}
 
 \subsubsection*{S1.4 Reference proteomes and identifier namespaces}
-The structural search used four external reference proteomes: Human, Zebrafish, Elephant Shark, and Octopus. We used Human UniProt reference proteome \texttt{UP000005640} (GRCh38.p14), Zebrafish reference proteome \texttt{UP000000437} together with the Ensembl GRCz11 genome/annotation backbone used for the stress test (release 113), Elephant Shark UniProt reference proteome \texttt{UP000314986} (assembly \texttt{Callorhinchus\_milii-6.1.3}), and Octopus (\textit{Octopus sinensis}) UniProt reference proteome \texttt{UP000515154} (assembly \texttt{O.sinensis\_v1.0}). The lamprey baseline annotation was anchored to Ensembl release 110 on assembly \texttt{Pmarinus\_7.0} (\texttt{GCA\_000466065.2}). In the comparative design, Elephant Shark (\textit{Callorhinchus milii}) served as the cartilaginous-fish gnathostome anchor. This choice was motivated by prior comparative-genomics work describing the elephant shark genome as unusually slowly evolving and therefore especially informative for reconstructing early jawed-vertebrate biology \citep{venkatesh2014elephantshark}.
+The structural search used four external reference proteomes: Human, Zebrafish, Elephant Shark, and Octopus. We used Human UniProt reference proteome \texttt{UP000005640} (GRCh38.p14; 83,526 proteins), Zebrafish reference proteome \texttt{UP000000437} (86,691 proteins) together with the Ensembl GRCz11 genome/annotation backbone used for the stress test (release 113), Elephant Shark UniProt reference proteome \texttt{UP000314986} (assembly \texttt{Callorhinchus\_milii-6.1.3}; 49,246 proteins), and Octopus (\textit{Octopus sinensis}) UniProt reference proteome \texttt{UP000515154} (assembly \texttt{O.sinensis\_v1.0}; 30,332 proteins). For the structural-search lamprey baseline, we anchored the annotation to the RefSeq assembly \texttt{GCF\_048934315.1} / \texttt{UKy\_Petmar\_22M1.pri1.0}; the scRNA branch uses the same RefSeq backbone with the additional Evo2 and VLR loci described in the main text. In the comparative design, Elephant Shark (\textit{Callorhinchus milii}) served as the cartilaginous-fish gnathostome anchor. This choice was motivated by prior comparative-genomics work describing the elephant shark genome as unusually slowly evolving and therefore especially informative for reconstructing early jawed-vertebrate biology \citep{venkatesh2014elephantshark}.
 
-Lamprey features kept Ensembl stable identifiers throughout the workflow, including \texttt{ENSPMAG} gene IDs, \texttt{ENSPMAT} transcript IDs, and \texttt{ENSPMAP} protein IDs. The consensus tables separate display names from provenance. The top-hit columns for Human, Zebrafish, Elephant Shark, and Octopus retain the native accession systems of those reference proteomes, \texttt{source} records which vertebrate reference supplied the best-scoring hit, \texttt{best\_source\_hit} records the literal winning sequence label, and \texttt{final\_name} provides the display symbol once the locus exceeds the vertebrate similarity floor. That separation keeps pathway analyses and scRNA dotplots readable without hiding where each name came from. When multiple lamprey loci collapse onto the same broad cross-species similarity family, suffixes such as \texttt{-1} mark separate loci; in this workflow they do not denote transcript isoforms.
+Lamprey features on the production branch use RefSeq identifiers (\texttt{LOC} gene IDs and \texttt{XP\_}/\texttt{NP\_} protein accessions from GCF\_048934315.1); Ensembl stable identifiers (\texttt{ENSPMAG} gene IDs, \texttt{ENSPMAT} transcript IDs, \texttt{ENSPMAP} protein IDs) remain only in the legacy Ensembl+Evo2 sandbox branch used for historical comparison in the main text. The consensus tables separate display names from provenance. The top-hit columns for Human, Zebrafish, Elephant Shark, and Octopus retain the native accession systems of those reference proteomes, \texttt{source} records which vertebrate reference supplied the best-scoring hit, \texttt{best\_source\_hit} records the literal winning sequence label, and \texttt{final\_name} provides the display symbol once the locus exceeds the vertebrate similarity floor. That separation keeps pathway analyses and scRNA dotplots readable without hiding where each name came from. When multiple lamprey loci collapse onto the same broad cross-species similarity family, suffixes such as \texttt{-1} mark separate loci; in this workflow they do not denote transcript isoforms.
+
+The RefSeq production branch reuses the same CSV schema, so legacy labels such as \texttt{human\_hit} and \texttt{human\_score} remain in the output even when the comparison frame is the RefSeq baseline plus the other reference proteomes. In that branch, those fields identify the primary human-readable match columns, not a literal human-proteome-only search target.
 
 \subsection*{S2. Consensus Cross-Species Similarity Assignment}
 For each Evo2 protein embedding, we performed FAISS search against each reference proteome and recorded the top-1 hit and similarity score. Consensus identities were then assigned from the best vertebrate-supported match rather than from a fixed source order:
@@ -124,7 +130,7 @@ For each Evo2 protein embedding, we performed FAISS search against each referenc
 \begin{itemize}
     \item \textbf{High-confidence vertebrate similarity assignment}: if the best score among Human, Zebrafish, and Elephant Shark satisfied $S \ge 0.9587$, that vertebrate source was taken as the primary structural match.
     \item \textbf{Ambiguity downgrade}: if the best vertebrate hit exceeded the threshold but the runner-up vertebrate score fell within 0.005 cosine-similarity units, the locus was downgraded from \texttt{High} to \texttt{Medium} to indicate that the cross-species assignment was structurally close but not decisively separable.
-    \item \textbf{Lamprey self-hit fallback}: if no vertebrate hit cleared the vertebrate floor and an Ensembl lamprey self-hit existed with $S_{Lamprey} \ge 0.98$, the Ensembl symbol was retained.
+    \item \textbf{Lamprey self-hit fallback}: if no vertebrate hit cleared the vertebrate floor and a RefSeq lamprey self-hit existed with $S_{Lamprey} \ge 0.98$, the RefSeq gene symbol was retained.
     \item \textbf{Medium-confidence fallback}: if no stronger rule applied but the Human score satisfied $S_{Human} \ge 0.85$, the locus was retained as a medium-confidence similarity assignment.
 \end{itemize}
 
@@ -138,7 +144,7 @@ We estimated null similarity distributions using random non-homologous protein p
 We checked these percentile-derived cutoffs against curated vertebrate ortholog sets to confirm that the vertebrate floor retained most obvious vertebrate matches while remaining conservative against random background. We used these ortholog-set comparisons as validation rather than as the primary optimization criterion; the thresholds reported here come from the empirical nulls above.
 
 \subsubsection*{S3.3 Full rescue-space classification}
-To distinguish strict twilight-zone cases from loci that are completely invisible to alignment, we constructed a canonical alignment--structure classification on the 31,286-entry manuscript structural catalog (10,415 Ensembl loci + 20,871 novel Evo2 loci). The structural catalog followed the main manuscript definition. It included all Ensembl consensus loci plus the top 20,871 non-redundant high-confidence Evo2 loci after removing names already present in Ensembl. For sequence search, we used the exact same catalog universe, with one longest-protein representative per Ensembl gene and the matched Evo2 protein for each retained novel locus.
+To distinguish strict twilight-zone cases from loci that are completely invisible to alignment, we constructed a canonical alignment--structure classification on the 69,155-entry manuscript structural catalog (48,284 RefSeq loci + 20,871 novel Evo2 loci). The structural catalog followed the main manuscript definition. It included all RefSeq baseline loci from GCF\_048934315.1 plus the top 20,871 non-redundant high-confidence Evo2 loci after removing names already present in the RefSeq baseline. For sequence search, we used the exact same catalog universe, with one longest-protein representative per RefSeq gene and the matched Evo2 protein for each retained novel locus. This is the rescue-space catalog used for the main-text structural analysis, not the final scRNA reference branch.
 
 Human sequence recoverability was then evaluated with a single consistent DIAMOND search (\texttt{diamond} v2.1.9; local project install) against the Human UniProt reference proteome. Query sequences were written to a combined FASTA built from the manuscript structural catalog, and DIAMOND was run in \texttt{blastp} mode with \texttt{--sensitive}, \texttt{--max-target-seqs 1}, and \texttt{--evalue 1e-3}. Output fields were \texttt{qseqid}, \texttt{sseqid}, \texttt{pident}, alignment coordinates, \texttt{evalue}, and \texttt{bitscore}. For each lamprey locus, only the top-scoring human hit was retained.
 
@@ -152,27 +158,27 @@ Loci were classified into four mutually exclusive groups:
 \begin{itemize}
     \item \textbf{Alignment-supported}: measurable human sequence hit with $\ge 30\%$ identity and $S \ge 0.9587$.
     \item \textbf{Twilight-zone rescue}: measurable human sequence hit with $<30\%$ identity and $S \ge 0.9587$.
-    \item \textbf{Alignment-dark rescue}: no measurable human sequence hit under our search settings, but $S \ge 0.9587$.
+    \item \textbf{DIAMOND-dark rescue}: no measurable human sequence hit under DIAMOND search settings, but $S \ge 0.9587$.
     \item \textbf{Low structure / unassigned}: all remaining loci.
 \end{itemize}
 
-Under this classification, the full rescue space is the union of Twilight-zone rescue and Alignment-dark rescue. On the 31,286-entry structural catalog, that yielded 21,391 rescued loci, with 207 strict twilight-zone cases and 21,184 alignment-dark loci. These are catalog-level locus counts under a fixed human DIAMOND search, not experimentally validated or one-to-one human-absent lamprey genes. Duplication, fragmentation, and multiple lamprey loci mapping to the same vertebrate family can all inflate locus totals relative to distinct conserved genes. We wrote the per-locus classifications to \path{RESULTS/tables/full_rescue_space_classification.csv}, with summary counts in \path{RESULTS/tables/full_rescue_space_summary.csv}.
+Under this classification, the full rescue space is the union of Twilight-zone rescue and DIAMOND-dark rescue. On the 69,155-entry structural catalog, that yielded 27,226 rescued loci, with 2,521 strict twilight-zone cases and 24,705 DIAMOND-dark loci. These are catalog-level locus counts under a fixed human DIAMOND search, not experimentally validated or one-to-one human-absent lamprey genes. Duplication, fragmentation, and multiple lamprey loci mapping to the same vertebrate family can all inflate locus totals relative to distinct conserved genes. We wrote the per-locus classifications to \path{RESULTS/tables/full_rescue_space_classification.csv}, with summary counts in \path{RESULTS/tables/full_rescue_space_summary.csv}.
 
-For interpretability in the supplement, representative rescued loci were split into two tables rather than pooled into a single list. Supplementary Table~S2A contains the top twilight-zone genes with measurable sequence identity below 30\%, and Supplementary Table~S2B contains the top alignment-dark genes with no measurable human hit under the same search settings.
+For interpretability in the supplement, representative rescued loci were split into two tables rather than pooled into a single list. Supplementary Table~S2A contains the top twilight-zone genes with measurable sequence identity below 30\%, and Supplementary Table~S2B contains the top DIAMOND-dark genes with no measurable human hit under the same search settings.
 
 \subsection*{S4. BRAKER2 Configuration}
-BRAKER2 was run in protein-only mode with softmasked genome input:
+BRAKER2 v2.1.6 (Table~S3) was run in protein-only mode using a Singularity container to fix all dependency versions. The genome was provided as a softmasked FASTA prepared by RepeatModeler v2.0.4 and RepeatMasker v4.1.5. The command used was:
 \begin{verbatim}
 braker.pl \
   --genome=genome_softmasked.fa \
   --prot_seq=proteins.clean.fasta \
   --softmasking \
   --species=lamprey_braker \
-  --cores=48 \
+  --threads=48 \
   --gff3
 \end{verbatim}
 
-The protein database included Human (UniProt), Zebrafish (UniProt), Elephant Shark (combined UniProt and Ensembl-derived proteome), and OrthoDB v11 vertebrate proteins.
+The hint protein database (\texttt{proteins.clean.fasta}) was assembled from four sources: canonical reviewed Human proteins (UniProt Swiss-Prot), canonical reviewed Zebrafish proteins (UniProt Swiss-Prot), Elephant Shark proteins (UniProt plus Ensembl-derived proteome for \textit{Callorhinchus milii}), and the vertebrate partition of OrthoDB v11. Human and zebrafish UniProt Swiss-Prot sets each contain $\sim$20,000--28,000 reviewed sequences. The OrthoDB v11 vertebrate partition contributes the largest fraction of the combined set. Sequences were concatenated and deduplicated at the 90\% identity level before being passed to BRAKER2 as the hint protein set.
 
 \subsection*{S5. scRNA-seq experimental methods, preprocessing, and reference construction}
 \subsubsection*{S5.1 Animal source, husbandry, and ethics}
@@ -185,26 +191,29 @@ We euthanized larval \textit{P. marinus} in tricaine methanesulfonate buffered i
 Sorted cells were pelleted at 300$\times g$ for 5 min, and an aliquot was counted with AO/PI (Invitrogen, cat.\ no.\ A49905). Cell density was adjusted to 1,500 cells/$\mu$L, and cells were loaded on Chromium GEM-X chips with a target recovery of 15,000 cells per animal using the 10x Genomics Chromium GEM-X Single Cell 5$'$ v3 Gene Expression platform. cDNA and library preparation followed the manufacturer's user guide (CG000733, Rev A). Gene-expression libraries were sequenced on an Illumina NextSeq 2000 with an XLEAP-SBS P4 flow cell using a 28-10-10-90 read configuration and a target depth of 10,000 read pairs per cell. We added 2\% PhiX as a loading control.
 
 \subsubsection*{S5.4 Custom reference genome construction}
-For the initial 10x Genomics single-cell RNA-seq preprocessing of sea lamprey, we generated a custom reference transcriptome from the \textit{P. marinus} assembly \texttt{Pmarinus\_7.0} and the matching Ensembl release 112 annotation. Because a primary assembly was not available for this species, we used the top-level genome FASTA (\texttt{.dna.toplevel.fa}). Before reference generation, we filtered the annotation GTF to retain only protein-coding genes with \texttt{cellranger mkgtf} (Cell Ranger v8.0.1; 10x Genomics). We then built the custom reference with \texttt{cellranger mkref} from the filtered GTF and the top-level genome FASTA to support downstream barcode and UMI quantification.
+For the initial 10x Genomics single-cell RNA-seq preprocessing of sea lamprey, we generated a custom reference transcriptome from the \textit{P. marinus} assembly \texttt{Pmarinus\_7.0} and the matching Ensembl release 112 annotation. Because a primary assembly was not available for this species, we used the top-level genome FASTA (\texttt{.dna.toplevel.fa}). Before reference generation, we filtered the annotation GTF to retain only protein-coding genes with \texttt{cellranger mkgtf} (Cell Ranger v8.0.1; 10x Genomics). We then built the custom reference with \texttt{cellranger mkref} from the filtered GTF and the top-level genome FASTA to support downstream barcode and UMI quantification. This branch is the initial Cell Ranger reference, not the later comparison or production reference.
 
 \subsubsection*{S5.5 Primary single-cell preprocessing}
 We demultiplexed raw sequencing BCL files to FASTQ format with \texttt{cellranger mkfastq}, allowing one mismatch during index demultiplexing. We processed the resulting FASTQ files with \texttt{cellranger count} against the custom \textit{P. marinus} reference. Cell Ranger performed read alignment, filtering, 10x barcode counting, and UMI quantification with default parameters. We carried out these computations on a Linux workstation.
 
 \subsubsection*{S5.6 Reprocessing and UTR-aware hybrid reference construction}
-For the direct comparison, we reprocessed two PBS-injected control whole-blood libraries against both the Ensembl-only reference and the Ensembl+Evo2 hybrid reference. This reprocessing pass was distinct from the original Cell Ranger counting reference above. When archived samples were available only as Cell Ranger BAM outputs, we regenerated sample-specific FASTQs with the 10x \texttt{bamtofastq} utility bundled with Cell Ranger v10.0.0. We built the UTR-aware hybrid reference by anchoring to Ensembl gene models and appending only non-overlapping Evo2 models with $S \ge 0.99$. In the final reference, this added 17,244 Evo2 loci to the 13,114-gene Ensembl backbone and yielded a 30,358-gene reference. This design preserves the transcript-boundary information relevant to 10x Chromium 5$'$ capture, especially transcript starts, first exons, and 5$'$ UTRs, and avoids read siphoning from CDS-only predictions.
+For the direct comparison, we reprocessed two PBS-injected control whole-blood libraries against both the Ensembl-only reference and the Ensembl+Evo2 hybrid reference. This reprocessing pass was distinct from the original Cell Ranger counting reference above. When archived samples were available only as Cell Ranger BAM outputs, we regenerated sample-specific FASTQs with the 10x \texttt{bamtofastq} utility bundled with Cell Ranger v10.0.0. We built the UTR-aware hybrid reference by anchoring to Ensembl gene models and appending only non-overlapping Evo2 models with $S \ge 0.99$. In the completed Ensembl+Evo2 comparison branch, this overlap filter used the launcher default and therefore gives a conservative lower bound on gene recovery; the final RefSeq+Evo2+VLR production branch reruns the same logic with strand-aware overlap filtering. The Ensembl+Evo2 comparison branch is a legacy sandbox, not the final production branch. In the comparison branch, this added 17,244 Evo2 loci to the 13,114-gene Ensembl backbone and yielded a 30,358-gene UTR-aware comparison reference. This design preserves the transcript-boundary information relevant to 10x Chromium 5$'$ capture, especially transcript starts, first exons, and 5$'$ UTRs, and avoids read siphoning from CDS-only predictions.
+
+\subsubsection*{S5.7 Downstream integration, clustering, and parameter selection}
+For the RefSeq+Evo2+VLR single-cell analysis we normalized counts to 10{,}000 per cell and log-transformed (\texttt{log1p}), selected highly variable genes (2{,}000 for the 35{,}344-cell whole-blood atlas; 3{,}000 for the immune subset), and reduced dimensionality by PCA. The barcode-matched immune subset (2{,}377 cells) was batch-corrected across the two whole-blood libraries (WL-1, WL-2) with Harmony on the principal components. Neighbor graphs used $n_{\mathrm{neighbors}}=15$ (the scanpy/Seurat standard), UMAP and Leiden community detection used fixed random seeds, and the reported immune clustering used 50 principal components with Leiden resolution 0.8. The principal-component count was chosen as a conservative superset of the variance scree elbow ($\sim$7 PCs for the immune subset and $\sim$3 for whole blood; Supplementary Fig.~S6A), and we verified that the biological conclusions are insensitive to these choices: across 10--50 principal components and Leiden resolution 0.5--1.0 the cluster count varies only within a narrow band while the \vlra{} T-like, \vlrb{} B-like, oxidative iron-handling, and iron-associated VLR-linked states are recovered in every combination tested (Supplementary Fig.~S6B). The whole-blood overview (Fig.~6A) uses a standard PCA embedding without Harmony, because the two libraries are well mixed across clusters (approximately 52/48 per cluster); the immune-subset panels (Fig.~6B,C and Fig.~7A--C) use the Harmony embedding, and the Fig.~6C gene-set ablation re-runs the identical Harmony pipeline on the Evo2-dropped matrix so its full-gene-set arm shares the Fig.~6B embedding.
 
 \subsection*{S6. Pathway Enrichment (cameraPR)}
 \subsubsection*{S6.1 Gene universe and ranking}
 The ranking universe comprised structurally annotated Evo2 models with a valid \texttt{human\_score}. The ranking statistic was the ESM-2 structural similarity to human (\texttt{human\_score}).
 
 \subsubsection*{S6.2 Reactome gene sets via msigdbr}
-We loaded Reactome gene sets with \texttt{msigdbr} (C2:CP:REACTOME) and mapped them to lamprey genes through the consensus human-match fields in \texttt{evo2\_consensus\_annotation.csv}. We then tested those lamprey gene sets competitively while retaining a stable human-readable pathway namespace.
+We loaded Reactome gene sets with \texttt{msigdbr} (C2:CP:REACTOME) and tested them in human gene space. For each human gene, we assigned the best sea-lamprey structural score across the RefSeq+Evo2 universe, then used those one-per-gene scores as the ranked statistic for the competitive test. This keeps the gene-set namespace and the ranking universe aligned and avoids counting multiple lamprey proteins that map to the same human module as independent evidence.
 
 \subsubsection*{S6.3 cameraPR analysis}
-We applied \texttt{cameraPR} (limma) to the ranked statistics and lamprey-mapped Reactome sets. P-values were adjusted using Benjamini–Hochberg FDR. Only Reactome results are reported in the main text to avoid overly broad GO terms. In the main-text immune panel, we collapse overlapping Reactome labels by shared mapped lamprey driver genes before plotting them. That keeps one repeated two-gene signal from appearing as several independent conserved pathways. On the conserved side, FcERI signaling, CLEC7A/Dectin-1 signaling, downstream TCR signaling, and cross-presentation-related labels are driven chiefly by repeated hits to \textit{PSMC3} and \textit{SEM1}, and the broader antigen-processing sets add \textit{SEC61B} plus a few isolated protein-processing hits. Lamprey lacks the canonical mammalian IgE and Fc$\varepsilon$ receptor genes, so those pathway names reflect associated proteostasis and antigen-processing genes rather than those canonical mammalian genes themselves. On the divergent side, Dectin-2 family signaling is driven by \textit{MUC1}/\textit{MUC21}/\textit{MUC3A}/\textit{MUC7}, interferon signaling by \textit{IFI44L}/\textit{PTPN6}/\textit{TUBA4B}, and interleukin-4/interleukin-13 signaling by \textit{MCL1}/\textit{MUC1}. We therefore interpret these Reactome names as similarity-mapped modules rather than literal one-to-one mammalian pathways.
+We applied \texttt{cameraPR} (limma) to the ranked human-gene statistics and Reactome sets. P-values were adjusted using Benjamini--Hochberg FDR. Reactome remains the main-text ontology because the labels are compact and pathway-sized; GO BP is retained as a broader supplementary check. The human-indexed Reactome panels use two complementary axes. The maximum-lamprey score emphasizes where the strongest absolute lamprey matches sit in a pathway. The branch-shift statistic, $\Delta S = S_{\mathrm{lamprey}} - S_{\mathrm{octopus}}$, emphasizes vertebrate-biased modules relative to the outgroup. Those axes are complementary and can rank the same pathway differently, which is expected. For example, \textit{FCGR3A}-mediated IL10 synthesis is strong on the branch-shift axis but weaker on the absolute maximum-lamprey axis, so the two panels should not be read as duplicates. We therefore interpret the Reactome names as human pathway labels that summarize human genes with strong lamprey structural support, not as literal lamprey pathway claims.
 
 \subsection*{S7. Transcription Factor Conservation}
-To evaluate regulatory remodeling without relying on broad ontology terms, we analyzed the full lamprey consensus annotation against the curated Lambert/Weirauch human transcription factor census (v1.01; $n=1{,}639$ TFs). Human TF symbols were matched to lamprey consensus calls using the \texttt{human\_hit} field when available, with fallback to the consensus \texttt{final\_name}. DNA-binding-domain family assignments were taken directly from the Lambert reference.
+To evaluate regulatory remodeling without relying on broad ontology terms, we analyzed the RefSeq+Evo2 structural catalog against the curated Lambert/Weirauch human transcription factor census (v1.01; $n=1{,}639$ TFs). Human TF symbols were matched to lamprey consensus calls using the \texttt{human\_hit} field when available, with fallback to the consensus \texttt{final\_name}. DNA-binding-domain family assignments were taken directly from the Lambert reference.
 
 For each matched TF group, we computed the mean vertebrate similarity score,
 \[
@@ -214,7 +223,7 @@ and the branch-shift statistic,
 \[
 \Delta S = \bar{S}_{Vert} - S_{Octopus}.
 \]
-We classified TF groups with the same bilaterian and vertebrate thresholds described above, then summarized them at both the group and locus levels. This yielded 365 TF groups spanning 820 annotated lamprey loci. We ranked family-level summaries by median $\Delta S$ and innovation fraction so we could separate broad TF families that are simply numerous from families that are specifically vertebrate-biased.
+We classified TF groups with the same bilaterian and vertebrate thresholds described above, then summarized them at both the group and locus levels. This yielded 584 TF ortholog groups spanning 5,230 annotated lamprey loci. We ranked family-level summaries by median $\Delta S$ and innovation fraction so we could separate broad TF families that are simply numerous from families that are specifically vertebrate-biased.
 
 \begin{table}[ht!]
 \centering
@@ -223,15 +232,15 @@ We classified TF groups with the same bilaterian and vertebrate thresholds descr
 \hline
 \textbf{TF} & \textbf{DBD family} & $\bar{S}_{Vert}$ & $S_{Octopus}$ & $\Delta S$ & \textbf{Origin} \\
 \hline
-ONECUT2 & CUT/Homeodomain & 0.9792 & 0.9448 & 0.0344 & Innovation \\
-UBP1 & Grainyhead & 0.9946 & 0.9653 & 0.0293 & Innovation \\
-SATB2 & CUT/Homeodomain & 0.9928 & 0.9653 & 0.0275 & Innovation \\
-FOSL1 & bZIP & 0.9757 & 0.9488 & 0.0269 & Innovation \\
-POU5F2 & Homeodomain/POU & 0.9790 & 0.9560 & 0.0230 & Innovation \\
-NFATC4 & Rel & 0.9772 & 0.9588 & 0.0184 & Innovation \\
+CREBL2 & bZIP & 0.9841 & 0.8926 & 0.0915 & Innovation \\
+LIN28A & CSD & 0.9728 & 0.9052 & 0.0676 & Innovation \\
+ONECUT2 & CUT/Homeodomain & 0.9898 & 0.9588 & 0.0310 & Innovation \\
+LHX3 & Homeodomain & 0.9730 & 0.9455 & 0.0275 & Innovation \\
+FOSL1 & bZIP & 0.9772 & 0.9493 & 0.0279 & Innovation \\
+RARG & Nuclear receptor & 0.9944 & 0.9688 & 0.0256 & Innovation \\
 \hline
 \end{tabular}
-\caption{\textbf{Supplementary Table S3.} Representative vertebrate-biased transcription factor groups highlighted in the main text. Values are taken from the ranked transcription-factor conservation analysis and report mean vertebrate similarity ($\bar{S}_{Vert}$), octopus similarity ($S_{Octopus}$), and the branch-shift statistic $\Delta S = \bar{S}_{Vert} - S_{Octopus}$.}
+\caption{\textbf{Supplementary Table S3.} Representative vertebrate-biased transcription factor groups from the RefSeq+Evo2 structural catalog. Values report mean vertebrate similarity ($\bar{S}_{Vert}$), octopus similarity ($S_{Octopus}$), and the branch-shift statistic $\Delta S = \bar{S}_{Vert} - S_{Octopus}$.}
 \label{tab:tf_summary}
 \end{table}
 
@@ -246,10 +255,10 @@ T-like identity & \textit{PTPRC}, \textit{LRRC17}, \textit{RGS8-2}, \textit{LYN}
 B-like identity & \textit{LRRC15-1}, \textit{A0A8Q3WLD3}, \textit{IGSF6-2}, \textit{LRRC17-2} \\
 Iron handling & \textit{NCOA4}, \textit{FTH1}, \textit{FTL-1}, \textit{FTL-3}, \textit{FTL-4} \\
 Complement / innate & \textit{CFI}, \textit{C1QB}, \textit{C1R}, \textit{TLR4}, \textit{TLR3-2} \\
-Stress response & \textit{mif}, \textit{prdx1}, \textit{prdx5}, \textit{hspa5}, \textit{hsp90aa1.2} \\
+Stress response & \textit{MIF}, \textit{PRDX1}, \textit{PRDX5}, \textit{HSPA5}, \textit{HSP90AA1.2} \\
 \hline
 \end{tabular}
-\caption{\textbf{Supplementary Table S4.} Gene sets used to score the curated immune modules in main-text Fig.~5F. These modules were defined on the resolved hybrid-reference gene names present in the reprocessed immune atlas. The matching machine-readable export is written to \texttt{RESULTS/tables/supplementary\_table\_s4\_curated\_module\_gene\_membership.csv}.}
+\caption{\textbf{Supplementary Table S4.} Gene sets used to score the curated immune modules in main-text Fig.~7C. These modules were defined on the resolved hybrid-reference gene names present in the reprocessed immune atlas. The matching machine-readable export is written to \texttt{RESULTS/tables/supplementary\_table\_s4\_curated\_module\_gene\_membership.csv}.}
 \label{tab:curated_module_membership}
 \end{table}
 
@@ -279,6 +288,245 @@ The elephant shark stress test is harsher than the lamprey production workflow. 
 
 \subsubsection*{S8.5 Coverage summaries for the strict and best merged settings}
 Supplementary Fig.~S1 separates the two full-truth coverage bar summaries that we removed from the main-text opening validation figure to improve print-scale readability. Panel A shows the strict benchmark setting ($S \ge 0.9745$, protein length $\ge 100$ aa). Panel B shows the best merged setting under the combined rescue objective used in the elephant shark grid search. In both cases, the comparison is the same: reduced Ensembl backbone alone versus reduced backbone plus non-overlapping Evo2 rescue additions. Supplementary Fig.~S2 preserves the full precision--recall tradeoff scatter across the same rescue grid.
+
+\subsubsection*{S8.6 Zebrafish companion benchmark}
+To avoid carrying only the hard-masked shark stress test, we kept the existing zebrafish withheld-gene benchmark as a companion lower-bound rescue assay. The same 10\% withheld-gene split on the Ensembl GRCz11 truth set gives 25,432 eligible genes, 2,538 withheld genes, and 22,894 retained genes. Under the strict setting ($S \ge 0.9745$, protein length $\ge 100$ aa), the reduced backbone retains 897 structurally passing Evo2 additions, 413 non-overlapping additions, and 23 withheld genes rescued, raising full-truth coverage from 0.900204 to 0.901109. The summary is in Supplementary Table~S5; the full threshold grid is in the companion CSVs under \texttt{RESULTS/tables}.
+
+\begin{table}[ht!]
+\centering
+\begin{tabular}{lr}
+\hline
+\textbf{Metric} & \textbf{Value} \\
+\hline
+Eligible genes & 25,432 \\
+Withheld genes & 2,538 \\
+Retained genes & 22,894 \\
+Strict structurally passing & 897 \\
+Strict non-overlap additions & 413 \\
+Strict rescued genes & 23 \\
+Baseline full-gene coverage & 0.900204 \\
+Merged full-gene coverage & 0.901109 \\
+\hline
+\end{tabular}
+\caption{\textbf{Supplementary Table S5.} Zebrafish companion benchmark summary from the same withheld-gene protocol used for the lower-bound rescue tests. The strict setting uses $S \ge 0.9745$ and protein length $\ge 100$ aa. Full threshold-grid values are in the companion CSVs under \texttt{RESULTS/tables}.}
+\end{table}
+
+\subsubsection*{S8.7 DIAMOND-dark iterative sequence baseline (jackhmmer)}
+
+A stratified random sample of 50 DIAMOND-dark Evo2 loci ($S \ge 0.9587$, no DIAMOND human hit) was selected for iterative profile-based search against the human reference proteome (UniProt UP000005640). Sampling used 10 loci per ESM2 score bin (five bins spanning $S = 0.9587$--$0.999$, random state = 42). Three iterations of jackhmmer (HMMER 3.4, $E \le 0.01$, \texttt{--noali}) were run against the human Swiss-Prot+TrEMBL set. Fifteen of 50 loci (30\%) acquired a detectable human protein hit under iterative profile search; 35/50 (70\%) remained dark after three iterations. The sample and per-locus results are in \texttt{RESULTS/tables/jackhmmer\_dark\_sample\_ids.csv} and \texttt{RESULTS/tables/jackhmmer\_dark\_sample\_summary.tsv}. Summary in Supplementary Table~S6.
+
+\begin{table}[ht!]
+\centering
+\begin{tabular}{lr}
+\hline
+\textbf{Metric} & \textbf{Value} \\
+\hline
+Sample size (DIAMOND-dark Evo2 loci) & 50 \\
+ESM2 score threshold & $\ge 0.9587$ \\
+Search iterations & 3 \\
+E-value threshold & 0.01 \\
+Database & human UP000005640 \\
+Detectable by jackhmmer & 15 (30.0\%) \\
+Still dark after jackhmmer & 35 (70.0\%) \\
+\hline
+\end{tabular}
+\caption{\textbf{Supplementary Table S6.} DIAMOND-dark iterative sequence baseline. A stratified sample of 50 high-confidence Evo2-derived loci with no DIAMOND human hit was searched against the human proteome using jackhmmer (3 iterations, $E \le 0.01$). The 70\% still-dark fraction shows that a substantial portion of the DIAMOND-dark rescue space lies beyond iterative profile-based detection. Per-locus results are in \texttt{RESULTS/tables/jackhmmer\_dark\_sample\_summary.tsv}.}
+\end{table}
+
+\subsubsection*{S8.8 Rescue catalog threshold sensitivity}
+
+Rescue-space counts were re-evaluated across a grid of structural similarity thresholds $S$ from 0.90 to 0.995 in steps of 0.005. Because all loci in the rescue class already satisfy the rescue-floor criterion ($S \ge 0.9587$) by construction, counts below this floor are identical to the manuscript-threshold counts. Counts begin declining at $S=0.960$ and fall sharply above $S=0.980$. The data underlying Supplementary Fig.~S13 and Supplementary Table~S7 are in \texttt{RESULTS/tables/rescue\_threshold\_sensitivity.csv}.
+
+\begin{table}[ht!]
+\centering
+\begin{tabular}{@{}rrrrrr@{}}
+\hline
+\textbf{Threshold $S$} & \textbf{Rescue loci} & \textbf{Named groups} & \textbf{Named loci} & \textbf{Anon.\ loci} & \textbf{Notes} \\
+\hline
+0.900 & 27{,}226 & 1{,}183 & 6{,}774 & 20{,}452 & floor (plateau) \\
+0.955 & 27{,}226 & 1{,}183 & 6{,}774 & 20{,}452 & last plateau point \\
+$0.9587$\textsuperscript{*} & 27{,}226 & 1{,}183 & 6{,}774 & 20{,}452 & manuscript threshold \\
+0.960 & 27{,}179 & 1{,}173 & 6{,}727 & 20{,}452 & first decline \\
+0.965 & 26{,}964 & 1{,}145 & 6{,}514 & 20{,}450 & \\
+0.970 & 26{,}723 & 1{,}097 & 6{,}273 & 20{,}450 & \\
+$0.9745$\textsuperscript{\dag} & $\approx$26{,}400 & $\approx$1{,}060 & --- & --- & benchmark threshold (interpolated) \\
+0.975 & 26{,}284 & 1{,}036 & 5{,}836 & 20{,}448 & \\
+0.980 & 14{,}749 & 887 & 4{,}872 & 9{,}877 & sharp decline \\
+0.985 & 6{,}914 & 644 & 3{,}349 & 3{,}565 & \\
+0.990 & 2{,}372 & 270 & 1{,}204 & 1{,}168 & \\
+0.995 & 264 & 7 & 14 & 250 & very sparse \\
+\hline
+\end{tabular}
+\caption{\textbf{Supplementary Table S7.} Structural rescue catalog counts as a function of similarity threshold $S$. \textsuperscript{*}Manuscript threshold ($S = 0.9587$): rescue-class loci satisfy this floor by construction, so all rows from $S=0.90$ to $S=0.9587$ are identical. \textsuperscript{\dag}Strict benchmark threshold ($S = 0.9745$): approximate value between the $S=0.970$ and $S=0.975$ grid points. \emph{Named groups}: distinct \texttt{final\_name} values among rescue loci; \emph{Named loci}: rescue loci with an assigned symbol; \emph{Anon.\ loci}: rescue loci without a symbol assignment. Full grid at $\Delta S = 0.005$ is in \texttt{RESULTS/tables/rescue\_threshold\_sensitivity.csv}.}
+\end{table}
+
+\subsubsection*{S8.9 Local synteny analysis of manuscript-named rescued loci}
+
+To assess whether embedding-based cross-species similarity assignments for the seven manuscript-named accessions are supported by conserved local genomic context, we extracted the five nearest RefSeq-annotated genes on each side of each query locus from the frozen lamprey annotation (\texttt{refseq\_plus\_evo2\_frozen\_20260520.gtf}), mapped their gene products to human gene symbols via the RefSeq symbol map, and determined the human chromosomal location of those neighbors. A synteny call of \emph{syntenic} requires that at least two confirmed flanking genes have human orthologs on the same chromosome as the proposed human ortholog; \emph{macro-syntenic} requires one such co-localization; \emph{none} indicates no enrichment. Full results are in \texttt{RESULTS/tables/synteny\_flanking\_analysis.tsv}; per-locus entries were also added to \texttt{flagship\_rescue\_validation.tsv}.
+
+\begin{table}[ht!]
+\centering
+\small
+\begin{tabular}{@{}llllp{6.2cm}@{}}
+\hline
+\textbf{Accession} & \textbf{Ortholog} & \textbf{Human chr} & \textbf{Synteny} & \textbf{Flanking evidence} \\
+\hline
+XP\_032801131 & BASP1 & chr5 & none & Neighbors SST(chr3), SZRD1(chr8), EMG1(chr17) \\
+XP\_032806277 & TRIM14 & chr9 & none & Neighbors LYAR(chr11), ZBTB39-like \\
+XP\_032827012 & BASP1 & chr5 & none & Neighbors PIGU(chr20), TTK(chr6), DYNC1LI2(chr16) \\
+XP\_032805983 & CXCL12 & chr10 & macro & Flanking ERCC6 on chr10 (10q26); CXCL12 at 10q11 \\
+XP\_032827944 & CXCL13 & chr4 & none & Neighbors PCID2(chr13), RANBP2(chr2) \\
+XP\_032801839 & PPBP & chr4 & \textbf{syntenic} & XP\_032801840 (IL8-like, chr4) directly adjacent; CXCL2-like(chr4); 2/3 orthologs on chr4 \\
+XP\_032820220 & IL4R & chr16 & none & Neighbors PSENEN(chr19), TRAPPC4(chr11), SLC37A4(chr11) \\
+\hline
+\end{tabular}
+\caption{\textbf{Supplementary Table S8.} Local synteny calls for manuscript-named rescued loci. Seven accessions (five main-text named, two validation) were assessed for conservation of local genomic context. \emph{Syntenic}: $\ge 2$ flanking gene orthologs co-locate on the same human chromosome as the proposed ortholog. \emph{Macro}: one such co-localization. \emph{None}: no enrichment. XP\_032801839 (PPBP-like) shows the strongest synteny signal, embedded in a lamprey CXC chemokine-like cluster that mirrors the human chromosome 4q13--21 CXC cluster. Source: \texttt{RESULTS/tables/synteny\_flanking\_analysis.tsv}.}
+\end{table}
+
+\subsubsection*{S8.10 IL4R cross-species interface-recognition calibration}
+
+The IL4R axis serves as the cross-species calibration case for the receptor-ligand screen: the receptor-side gene (\texttt{XP\_032820220.2}) is present in the RefSeq baseline and anchored to human IL4R (UniProt P24394), while the ligand-side candidates are Evo2-derived rescue-space loci absent from RefSeq. This asymmetric configuration makes the IL4R screen a test of cross-species interface recognition rather than an endogenous lamprey-lamprey pair discovery.
+
+The 1IAR provenance check aligned the screen ECD to chain B with offset=0 and only the expected mismatches at residues 1 and 182, so the interface overlap table rests on verified residue numbering. Across the six promoted on-axis pairs, the IL4R$_{\mathrm{human}}$ complex reproduced across three seeds with mean ipTM values of 0.56--0.60 and seed standard deviation of 0.02--0.04, above the receptor-specific null maximum of 0.36. Off-axis IL4R-to-CD83 controls stayed low at 0.18--0.22, giving a specificity margin of $\Delta\approx0.40$. The ligand monomers folded as C1q/TNF-like beta-jellyroll proteins, a fold class distinct from the canonical IL4 four-helix bundle, yet they recapitulated the IL4 recognition face on IL4R. Foldseek PDB100 search of the three AF-Multimer chain A structures confirmed this fold assignment (query TM-score 0.51--0.57 against C1q/TNF superfamily members including adiponectin/ACRP30; TM-score 0.19--0.21 against 1IAR IL4 by USalign), placing the lamprey ligands above the 0.5 fold-similarity threshold for C1q/TNF while remaining well below it for the IL4 reference. Interface analysis against the vertebrate IL4--IL4R complex converged on D1: all six hits contacted residues 40--43 and 69--72, and the consensus contact set across $\ge$4/6 models highlighted residues 39, 41, 42, 43, 67--72, and 127, marking the canonical IL4 contact face rather than generic D1 sticking. Overall, 79--93\% of receptor contacts fell on D1 with 50--75\% recall and 73--83\% precision for the canonical footprint.
+
+These results demonstrate that the embedding-based screen recovers specific interface-recognition signal against a vertebrate receptor ectodomain with a clean off-axis null ($\Delta\approx0.40$, compared with $\Delta\approx0.22$ for the endogenous CXCL12/CXCR5 candidate in the main text). The IL4R analysis is supplementary because the screen does not identify an endogenous lamprey-lamprey IL4R pair; the same lamprey ligands dock against human IL4R as a calibration exercise, not as an endogenous cytokine-axis claim.
+
+\begin{figure}[ht!]
+    \centering
+    \begin{minipage}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{../RESULTS/figures/fig5a_docking_landscape.png}\\
+        \textbf{(A)} Docking landscape
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{../RESULTS/figures/fig5b_docking_d1_contacts.png}\\
+        \textbf{(B)} IL4R D1 contact pattern
+    \end{minipage}
+
+    \vspace{0.06cm}
+
+    \begin{minipage}[t]{0.985\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{../RESULTS/figures/fig_il4r_docking_panel_c.png}\\
+        \textbf{(C)} Predicted lamprey ligand--IL4R complex vs.\ canonical 1IAR
+    \end{minipage}
+    \caption{\textbf{Supplementary Fig.~S16. IL4R cross-species interface-recognition calibration.} (A) Three-seed mean ipTM values separate on-axis IL4R hits (mean 0.56--0.60) from off-axis CD83 controls (0.18--0.22); specificity margin $\Delta\approx0.40$. (B) Contact residues on IL4R D1 for the six promoted hits converge on canonical IL4-contact positions from the 1IAR template (boxed columns). (C) Side-by-side structural comparison: \textit{left}, predicted lamprey ligand--IL4R complex (XP\_075910610.1\_\_mature vs.\ IL4R$_{\mathrm{human}}$, seed 42); \textit{right}, canonical human IL4--IL4R complex from 1IAR. The same D1 interface face is engaged. This is a cross-species calibration case, not an endogenous lamprey-lamprey pair.}
+    \label{fig:il4r_docking_supp}
+\end{figure}
+
+\subsubsection*{S8.11 DIAMOND-dark fold-based search (Foldseek vs.\ PDB100)}
+
+To extend the sequence-level characterisation in S8.7 to the structural level, monomer structures were predicted for 38 of the 50 stratified DIAMOND-dark loci (12 excluded: $< 50$~aa) using ColabFold (\texttt{alphafold2\_ptm}, 3 recycles, 1 model, \texttt{gpu\_preempt} partition; SLURM job 8793349), and the resulting PDB files were searched against PDB100 with Foldseek (\texttt{easy-search}, $e \le 0.001$; SLURM job 8793563). Fold detection was defined as query TM-score (qtmscore) $\ge 0.5$; qtmscore $0.30$--$0.50$ was treated as a weak structural hit below the detection threshold.
+
+No locus reached the fold-detection threshold ($0/38$, $0.0\%$). Three loci showed weak structural similarity (qtmscore $0.39$--$0.42$; $3/38$) and 34 returned no PDB100 hit. One additional locus (\texttt{Evo2\_T436849}, 403~aa, pLDDT 64.7) returned a single hit at qtmscore $= 0.28$, below the weak threshold. All three weak-hit loci were also jackhmmer \textit{no\_hit}, making them doubly dark at the sequence level.
+
+A key caveat is prediction confidence: 24 of 38 loci ($63\%$) had mean pLDDT $< 50$, indicating intrinsically disordered or low-confidence models for which absence of Foldseek hits cannot be equated with structural novelty. Restricting interpretation to the six loci with pLDDT $\ge 70$ (Table~\ref{tab:dark_foldseek_notable}) yields two groups: three weak-hit loci (\texttt{Evo2\_T391786}, \texttt{Evo2\_T378148}, \texttt{Evo2\_T33006}; lengths 619--678~aa; qtmscore $0.39$--$0.42$) whose top PDB hits are COVID-era large-complex entries (7trd, 7bg9, 6zdu) at $10$--$14\%$ sequence identity, consistent with remote topology similarity rather than functional homology; and three zero-hit loci (\texttt{Evo2\_T53339}, \texttt{Evo2\_T371263}, \texttt{Evo2\_T370806}; lengths 267--362~aa; pLDDT $89$--$91$) that remain structure-dark against PDB100 despite high-confidence monomer predictions.
+
+Combined with the jackhmmer baseline (70\% still-dark at the sequence level; S8.7), these results show that a subset of DIAMOND-dark loci remains dark to both iterative profile-search and Foldseek/PDB100 baselines. None of the 38 tested loci exceed the fold-detection threshold, and the three highest-quality zero-fold predictions are simultaneously sequence-dark and structure-dark despite well-folded predictions.
+
+\begin{table}[ht!]
+\centering
+\small
+\begin{tabular}{llrrrl}
+\hline
+\textbf{Gene ID} & \textbf{jackhmmer} & \textbf{Length (aa)} & \textbf{pLDDT} & \textbf{qtmscore} & \textbf{Category} \\
+\hline
+\texttt{Evo2\_T391786} & \texttt{no\_hit} & 619 & 89.9 & 0.416 & weak hit \\
+\texttt{Evo2\_T378148} & \texttt{no\_hit} & 678 & 90.7 & 0.394 & weak hit \\
+\texttt{Evo2\_T33006}  & \texttt{no\_hit} & 678 & 90.8 & 0.390 & weak hit \\
+\hline
+\texttt{Evo2\_T53339}  & \texttt{no\_hit} & 362 & 89.7 & 0.000 & structure-dark \\
+\texttt{Evo2\_T371263} & \texttt{no\_hit} & 345 & 89.3 & 0.000 & structure-dark \\
+\texttt{Evo2\_T370806} & \texttt{no\_hit} & 267 & 88.8 & 0.000 & structure-dark \\
+\hline
+\end{tabular}
+\caption{\textbf{Supplementary Table~S11.} DIAMOND-dark loci with high-confidence structure predictions (pLDDT $\ge 70$). Top section: three loci with weak Foldseek hits (qtmscore $0.39$--$0.42$, below fold-detection threshold of $0.50$). Their top PDB100 hits (7trd, 7bg9, 6zdu) are large-complex entries sharing only $10$--$14\%$ sequence identity, consistent with remote topology similarity. Bottom section: three high-confidence zero-hit loci with no detectable PDB100 match at either the sequence or structural level. All six loci are jackhmmer \texttt{no\_hit}. Full 38-row catalog: \texttt{RESULTS/tables/foldseek\_alignment\_dark\_vs\_pdb\_catalog.tsv}.}
+\label{tab:dark_foldseek_notable}
+\end{table}
+
+\subsubsection*{S8.12 ESM-2 cosine threshold validation: hubness, shuffled-sequence null, confounder regression, and ORF quality}
+
+\paragraph{Hubness audit (A4).}
+To assess whether a small number of RefSeq lamprey proteins act as embedding-space attractors for disproportionate numbers of Evo2 rescue loci, we computed the degree distribution of the 964 unique nearest-neighbour RefSeq targets across the 20,434 rescue-space loci with defined embedding-space nearest neighbours (source: \texttt{RESULTS/tables/rescue\_hub\_audit.tsv}).
+The distribution is highly skewed: median degree = 3, 99th-percentile = 68.
+Applying a hub threshold of $\max(\text{p99}, 10 \times \text{median}) = 134$, we identify \textbf{18 hub proteins} that collectively account for \textbf{49.8\%} of all rescue assignments.
+The top hub is XP\_075930407.1 (SMIM10L3-like, $n = 5{,}650$ loci); the DIS3 exoribonuclease family contributes six separate lamprey paralog hubs.
+These 18 hub proteins attract a disproportionate fraction of rescue space and represent a potential quality concern that motivates the analyses below.
+
+\paragraph{ORF quality metrics for Evo2-only additions (D1).}
+The 20,871 Evo2-only catalog additions are exclusively canonical-start (100\% Met initiator) and stop-free (0\% premature stop).
+Their length distribution is strongly bimodal: 57.4\% of Evo2-only additions ($11{,}987/20{,}871$) are shorter than 50~aa (median 29~aa for the 97.5\% that are DIAMOND-dark), while the alignment-supported subset ($n = 437$) has median length 314~aa.
+This short-ORF concentration explains the hub pattern: the 18 hub proteins attract primarily short Evo2 ORFs whose ESM-2 mean-pool embeddings contain insufficient positional context for structural disambiguation.
+Of the $8{,}884$ Evo2-only loci $\ge 50$~aa ($42.6\%$), $7{,}417$ exceed 100~aa and are the primary substrate for structurally informative rescue calls.
+Per-locus metrics are in \texttt{RESULTS/tables/evo2\_orf\_quality\_metrics.tsv}.
+RepeatMasker overlap data were not available for the lamprey genome; CPC2/CPAT coding-potential scores were not computed; the low-complexity fraction (mean = 0.142 across Evo2-only additions; 12.3\% with $>50\%$ low-complexity residues) serves as a conservative proxy for these metrics.
+
+\paragraph{Shuffled-sequence null (A2).}
+To test whether the ESM-2 cosine threshold captures structural signal beyond amino acid composition, we sampled 500 DIAMOND-dark Evo2 rescue loci and generated five composition-preserving (i.e., length- and amino acid frequency-matched) random sequence shuffles of each.
+Shuffled sequences were embedded with ESM-2 650M and searched against the RefSeq lamprey baseline by FAISS exact inner-product search.
+Overall, 75.1\% of shuffled sequences ($1{,}878/2{,}500$) remained above the $S \ge 0.9587$ threshold.
+Stratified by hub assignment, however, this figure separates into two qualitatively different groups:
+(i) Loci assigned to hub proteins (median length 23~aa): $97.3\%$ of shuffles pass the threshold (mean shuffled $S = 0.978$), demonstrating that cosine similarity for very short ORFs is dominated by amino acid composition, not structural context.
+(ii) Non-hub loci (median length 194~aa): $49.0\%$ of shuffles pass the threshold (mean shuffled $S = 0.951$, below the threshold of 0.9587 on average), a significant drop from the 100\% of originals.
+For sequences of typical length in the DIAMOND-dark rescue space, therefore, the $S \ge 0.9587$ threshold retains signal beyond amino acid composition.
+Results are in \texttt{RESULTS/tables/shuffled\_sequence\_null.tsv}.
+
+\paragraph{Confounder regression (A3).}
+A multivariate ordinary-least-squares regression of cosine similarity $S$ against four sequence-level confounders—protein length, low-complexity fraction (Shannon entropy $< 2.0$ in 15-aa sliding windows), transmembrane fraction (Kyte--Doolittle hydrophobicity $> 1.6$ in 19-aa windows), and the first principal component of 20-dimensional amino acid composition (AA-PC1, explaining 24.0\% of compositional variance)—was fitted on the $n = 20{,}434$ rescue-space loci with defined $S$ values.
+The full-model $R^{2} = 0.187$: the four confounders together explain 18.7\% of $S$ variance within the rescue space.
+The dominant confounder is protein length ($R^{2}_{\text{univ}} = 0.174$), followed by low-complexity fraction ($0.104$), transmembrane fraction ($0.054$), and AA-PC1 ($0.009$).
+The standardised coefficient for length is positive: shorter sequences tend to have higher $S$ within the rescue-passing population, consistent with the short-ORF hub inflation identified above.
+The remaining 81.3\% of $S$ variance is not explained by these composition and length features; this residual could include method-specific signal (potentially structural, potentially other) alongside confounders not measured here (e.g., repeat overlap, secondary-structure content), and its interpretation awaits TM-score calibration (item A1).
+Results are in \texttt{RESULTS/tables/cosine\_confounder\_regression.tsv}.
+
+\paragraph{Pathway-level length confounder check.}
+The confounder regression above (A3) quantifies length effects within the DIAMOND-dark rescue space, but the human-indexed pathway enrichment (Section~S6) draws on a separate statistic: the per-human-gene maximum lamprey cosine similarity ($S_{\max}$) and the branch-shift $\Delta S = S_{\mathrm{lamprey}} - S_{\mathrm{octopus}}$.
+We therefore tested whether those pathway scores are also length-confounded.
+
+First, we confirmed that all $20{,}584$ human-indexed nearest-lamprey assignments use RefSeq baseline proteins as the best match (0\% Evo2 contributions).
+The RefSeq proteins have a median length of 479~aa and a 5th–95th percentile range of 147–1{,}672~aa, entirely distinct from the short-ORF distribution in the rescue space.
+Because Evo2 rescue loci are present in the full search universe but never achieve the per-human-gene maximum similarity, the Reactome enrichment picture is effectively a RefSeq-proteome result.
+Evo2's contribution to the catalog lies in breadth, specific high-confidence candidates, and single-cell gene features — not in pathway-level enrichment; claims linking pathway terms to the Evo2 rescue additions should not be drawn from this analysis.
+
+Second, we regressed the per-human-gene $\Delta S$ against the length of the best matching RefSeq protein.
+Pearson $r(\mathrm{RefSeq\,length},\,\Delta S) = -0.13$ ($r^{2} = 0.017$): protein length explains 1.7\% of the variance in $\Delta S$ across 19{,}737 human genes with matched length data.
+The sign is negative—longer RefSeq proteins tend to have \emph{lower} $\Delta S$, not higher.
+
+Third, we computed pathway-level mean protein length for the 148 Reactome pathways reaching FDR $< 0.05$ on the $\Delta S$ statistic.
+Pearson $r(\mathrm{mean\,pathway\,length},\,\mathrm{mean\,pathway\,}\Delta S) = -0.32$ ($r^{2} = 0.10$).
+Vertebrate-biased (Up) pathways have a mean best-protein length of 480~aa; ancient/conserved (Down) pathways have a mean length of 587~aa.
+The vertebrate-biased immune and GPCR modules therefore contain proteins that are \emph{shorter} than the down-biased cell-cycle and DNA-repair pathways, the inverse of what length inflation would produce.
+
+The $r(\max_{S_{\rm oct}},\,\Delta S) = -0.71$ correlation is primarily mechanical confirmation that $\Delta S$ behaves as defined: the octopus term sits inside $\Delta S$ with a negative sign, so $\Delta S$ is necessarily dominated by variation in $S_{\rm octopus}$.
+That correlation is not independent evidence for molluscan immune absence; the biological basis for the immune/GPCR Up finding rests on the pathway labels and the octopus literature.
+In aggregate, the three length tests show that the vertebrate-biased immune/GPCR pathway enrichment is not an artifact of protein length.
+
+\paragraph{Reciprocal best hit in embedding space (A5).}
+For each rescue locus we performed a reverse nearest-neighbour search: given the assigned RefSeq nearest neighbour, we searched its embedding against the full Evo2 protein set ($231{,}387$ proteins) and recorded whether the original rescue locus was recovered.
+Overall reciprocal best hit rate: $2.8\%$ ($570/20{,}434$).
+Stratified by hub assignment, the distinction is stark: non-hub loci achieve $6.2\%$ RBH+ ($565/9{,}046$), while hub loci achieve $0.0\%$ ($5/11{,}388$; theoretical maximum given 18 unique hub proteins: $0.16\%$).
+The low RBH+ for hub loci is a direct consequence of the hub topology: when 5,650 Evo2 loci all point to the same RefSeq protein, at most one can be the protein's reverse nearest neighbour.
+The 6.2\% non-hub RBH+ figure reflects the combined effect of genuine embedding-space asymmetry (multiple Evo2 paralogs mapping to one reference) and the stringency of searching against the full 231k Evo2 set; it is not interpretable as a false-positive rate without a calibration against known ortholog pairs (Supplementary Methods item C1, pending).
+Results are in \texttt{RESULTS/tables/rescue\_rbh\_check.tsv}.
+
+\paragraph{Embedding-space precision against DIAMOND orthologs (C1, partial).}
+To assess whether embedding-space gene assignments agree with sequence-based DIAMOND assignments, we used the 437 Evo2-only loci in the ``Alignment-supported'' class (having both a DIAMOND human hit and an embedding-space RefSeq nearest neighbour) as a within-pipeline comparison set.
+Of these, 156 had human gene symbols resolvable for the embedding-space nearest RefSeq protein; 281 pointed to RefSeq proteins without a mapped human gene symbol (from the DIAMOND-derived annotation).
+For the 156 comparable loci: 27/156 (17.3\%) achieve exact gene-symbol agreement between DIAMOND and embedding; 32/156 (20.5\%) agree at the gene-family level (same non-numeric gene-name prefix, e.g.\ ZIC1 and ZIC2 share the ``ZIC'' family prefix).
+The low exact-match rate reflects the distinction between sequence-based and embedding-based methods: DIAMOND recovers the closer paralog by sequence similarity; ESM-2 mean-pool assigns the nearest neighbor in a continuous 1,280-dimensional space whose axes do not map directly onto gene-family boundaries.
+Whether the embedding's nearest-neighbor relationship corresponds to fold-family proximity, broader structural superfamily membership, or a wider neighborhood is an empirical question not yet settled; the 24\% family-level agreement is consistent with more than one interpretation (the embedding neighborhood may be broader than a gene family, or family-label disagreement may reflect limits of the symbol-map resolution).
+The metric that adjudicates is structural: the pending TM-score calibration (item A1) on the $\ge 100$~aa set will show whether high-$S$ nearest-neighbor assignments correlate with high TM-score to the reference structure.
+Until that returns, assignments should be described as ``nearest neighbors in ESM-2 space'' and not pre-labelled as fold-level or family-level results.
+A full precision/recall assessment using human protein embeddings against a calibrated ortholog truth set (OrthoFinder or Ensembl Compara) remains pending (item C1 full).
+Per-locus results are in \texttt{RESULTS/tables/embedding\_precision\_recall\_known\_orthologs.tsv}.
+
+\paragraph{Integrated interpretation.}
+The four analyses point to a consistent picture.
+Hub contamination (A4) concentrates in very short Evo2 ORFs ($< 50$~aa; D1) where ESM-2 embeddings carry insufficient structural information and cosine similarity reflects amino acid composition (A2, A3).
+For the $8{,}884$ non-hub, $\ge 50$-aa rescue loci, the threshold behaves as intended: shuffled sequences drop from 100\% to 49\% above threshold, the confounder $R^{2}$ attributable to length and composition is modest, and 6.2\% of assignments are reciprocally best-hit consistent.
+Hub-assigned loci (median length 23~aa) should be treated as tentative structural catalog entries pending additional validation (e.g., TM-score calibration against ESMFold-predicted structures, item A1).
+The non-hub, $\ge 100$-aa subset ($7{,}417$ loci) represents the strongest-evidenced component of the DIAMOND-dark rescue space.
 
 \subsection*{S9. Software Versions}
 \begin{table}[ht!]
@@ -311,6 +559,58 @@ All analyses were performed on the Dartmouth Discovery HPC cluster:
     \item \textbf{Cell Ranger count}: 24 CPU cores, 128GB RAM; runtime $\sim$20 minutes per sample.
 \end{itemize}
 
+\subsection*{S11. BMPR/ActR Cognate-Family Screen}
+We ran a binary AF-Multimer cognate-family screen for TGF-$\beta$-superfamily-like candidates against curated type I receptors (BMPR1A, ACVR1), curated type II receptors (BMPR2, ACVR2A), and the canonical vertebrate controls GDF2-BMPR2 and BMP2-BMPR1A. The completed pairs did not support a family-level case-study claim. GDF2-BMPR2 reached only moderate confidence (mean ipTM 0.57 across three seeds), BMP2-BMPR1A did not complete, and the completed lamprey pairs did not separate cognate from non-cognate interactions in the relevant ipTM range. The strongest lamprey candidate pair, ENSPMAG00000005665.1\_\_core versus BMPR2, reached a three-seed mean ipTM of 0.33 with a single-seed peak of 0.67. We report the BMPR/ActR run in the supplement only.
+
+\subsection*{S12. Cluster-Level Rescued-Gene Contributions}
+
+\subsubsection*{S12.1 Overview}
+To assess the extent to which Evo2-rescued and VLR-lifted genes contribute to cluster-defining expression patterns in the immune atlas, we ran Wilcoxon rank-sum differential expression (Scanpy \texttt{rank\_genes\_groups}, two-sided, Benjamini--Hochberg FDR $\alpha = 0.10$) on the immune-subset h5ad (2,377 cells $\times$ 16,886 genes; backed by the \texttt{leiden\_refseq\_subset} nine-cluster partition; Supplementary Fig.~S17). The 16,886-gene universe was partitioned into three namespace categories:
+\begin{itemize}
+\item \textbf{RefSeq}: gene models from the RefSeq GCF\_007922705.2 annotation (16,137 features after HVG filtering).
+\item \textbf{Evo2}: Evo2-rescued loci added by the foundation-model pipeline, prefixed \texttt{Evo2\_} (746 features).
+\item \textbf{VLR}: three VLR diversity genes lifted from the \textit{P.\ marinus} VLR locus (\texttt{VLRA\_diversity}, \texttt{VLRB\_diversity}, \texttt{VLRB}; 3 features).
+\end{itemize}
+
+\subsubsection*{S12.2 VLR genes are strong cluster-defining markers}
+VLR genes appear in the Wilcoxon top-50 for 7 of 9 clusters (Supplementary Tables~S9--S10). \texttt{VLRB\_diversity} is the third-ranked marker for the two principal B-like clusters (Cluster~0: $\log_2 \text{FC} = 6.25$, $p_{\text{adj}} = 1.3 \times 10^{-237}$, 97.1\% of cells expressing; Cluster~8: rank 7, $p_{\text{adj}} = 4.0 \times 10^{-14}$, 100\% expressing). \texttt{VLRB} is a co-top marker for the same clusters (Cluster~0: rank 20, 64.9\% expressing). \texttt{VLRA\_diversity} appears as a significant marker in four T-like clusters (Clusters 1--3 and 6; log$_2$FC 1.0--1.3; 67--82\% per-cluster expression). The two clusters without VLR markers (Clusters~4 and~5) also express \texttt{VLRA\_diversity} at high levels (93\% and 74\%, respectively), but because VLRA expression is near-uniform across VLRA$^+$ cells, the gene does not produce a discriminating Wilcoxon score between clusters.
+
+\subsubsection*{S12.3 Evo2 genes: collective resolution without individual dominance}
+No Evo2-prefixed gene reaches significance as an individual cluster marker in the top-200 Wilcoxon rankings. The single exception is \texttt{Evo2\_G221197}, which ranks 379th for Cluster~0 ($p_{\text{adj}} = 0.004$, $\log_2 \text{FC} = 2.22$, 13.6\% expression). The remaining 745 Evo2 genes either do not pass the FDR threshold or rank below the 200-gene cutoff for all clusters.
+
+The lack of individually dominant Evo2 markers does not contradict the collective contribution established by the same-cell ablation (main-text Fig.~6C). When the 746 Evo2 features are removed from the feature matrix and reclustering is performed on the same 2,377 cells using RefSeq genes only, the number of Leiden clusters drops from 9 to 7. This collapse demonstrates that Evo2 features carry cluster-separating information that is distributed across many genes at individually sub-significant levels. The mode of contribution is emergent---analogous to polygenic score effects---rather than dominated by a small number of high-effect markers.
+
+\subsubsection*{S12.4 Data availability}
+{\sloppy
+\begin{itemize}
+\item Full per-cluster marker table (Wilcoxon, top-50 per cluster, namespace-labelled): \texttt{supp\_cluster\_rescued\_gene\_contributions.tsv} (\texttt{RESULTS/tables/}; Supplementary Table~S9).
+\item Namespace summary per cluster (counts, Evo2\%, VLR\%, top-5 rescued markers): \texttt{supp\_cluster\_namespace\_summary.tsv} (\texttt{RESULTS/tables/}; Supplementary Table~S10).
+\item Cluster figure: Supplementary Fig.~S17.
+\item Generator: \texttt{generate\_cluster\_rescued\_gene\_supplement.py} (\texttt{SCRIPTS/07\_analysis\_figures/}).
+\end{itemize}}%
+
+\begin{table}[ht!]
+\centering
+\small
+\begin{tabular}{clrrrrc}
+\hline
+\textbf{Cluster} & \textbf{Identity} & \textbf{Cells} & \textbf{Markers} & \textbf{VLR} & \textbf{\%VLR} & \textbf{Top VLR marker} \\
+\hline
+0 & B-like lymphocyte (VLRB$^+$) & 589 & 50 & 2 & 4.0 & VLRB\_diversity (rank 3) \\
+1 & T-like lymphocyte (VLRA$^+$) & 465 & 50 & 1 & 2.0 & VLRA\_diversity (rank 15) \\
+2 & T-like lymphocyte (VLRA$^+$) & 397 & 50 & 1 & 2.0 & VLRA\_diversity (rank 39) \\
+3 & T-like lymphocyte (VLRA$^+$) & 277 & 50 & 1 & 2.0 & VLRA\_diversity (rank 18) \\
+4 & T-like lymphocyte (VLRA$^+$) & 194 & 50 & 0 & 0.0 & --- \\
+5 & Oxidative iron-handling (T-like) & 192 & 50 & 0 & 0.0 & --- \\
+6 & T-like lymphocyte (VLRA$^+$) & 123 & 50 & 1 & 2.0 & VLRA\_diversity (rank 45) \\
+7 & Iron-assoc.\ B-like (VLRB$^+$) & 92 & 50 & 2 & 4.0 & VLRB\_diversity (rank 16) \\
+8 & B-like lymphocyte (VLRB$^+$) & 48 & 50 & 1 & 2.0 & VLRB\_diversity (rank 7) \\
+\hline
+\end{tabular}
+\caption{\textbf{Supplementary Table~S9.} VLR marker gene contributions per cluster (Wilcoxon top-50, padj $< 0.10$). No Evo2-prefixed gene reaches significance as an individual cluster marker in the top-50. Cluster identities from \texttt{RESULTS/tables/fig5\_cluster\_identities.csv}. Full marker table in Supplementary Table~S10.}
+\label{tab:cluster_namespace_summary}
+\end{table}
+
 \section*{Supplementary Figures}
 
 \begin{figure}[htbp]
@@ -338,8 +638,8 @@ All analyses were performed on the Dartmouth Discovery HPC cluster:
 \centering
 \begin{minipage}[t]{0.80\linewidth}
 \centering
-\includegraphics[width=\linewidth]{../RESULTS/figures/suppfig_overall_pathway_lollipop.png}
-\textbf{(A)} Broad Reactome pathway landscape
+\includegraphics[width=\linewidth]{../RESULTS/figures/human_indexed_gobp_delta_lamprey_vs_octopus.png}
+\textbf{(A)} Human-indexed GO BP branch-shift landscape
 \end{minipage}
 
 \vspace{0.22cm}
@@ -349,19 +649,96 @@ All analyses were performed on the Dartmouth Discovery HPC cluster:
 \includegraphics[width=\linewidth]{../RESULTS/figures/fig3_panel_c_receptor_divergence_trajectories.png}
 \textbf{(B)} Receptor / sensory divergence trajectories
 \end{minipage}
-\caption{\textbf{Supplementary Fig. S3.} Supplementary pathway-conservation views for the vertebrate-biased structural cohort. (A) Broad Reactome pathway conservation landscape across all Reactome categories. This panel shows the full top-10 up / top-10 down pathway summary, whereas the main-text Fig.~3C collapses overlapping immune Reactome labels into shared lamprey driver modules to emphasize the subset most relevant to the study's biological interpretation. (B) Representative receptor and sensory pathway trajectories, highlighting the strong outgroup drop seen for tachykinin, P2Y, and LGI-ADAM signaling. We moved these trajectories out of main-text Fig.~4 to give the full-width immune directional landscape in Fig.~4C more print-scale space.}
+\caption{\textbf{Supplementary Fig. S3.} Supplementary pathway-conservation views for the vertebrate-biased structural cohort. (A) Human-indexed GO Biological Process enrichment ranked by the lamprey-minus-octopus branch-shift statistic. This broader ontology is a companion check to the Reactome panel in the main text. (B) Representative receptor and sensory pathway trajectories, highlighting the strong outgroup drop seen for tachykinin, P2Y, and LGI-ADAM signaling. We keep these trajectories in the supplement so the main text can reserve space for the human-indexed pathway views and the CXCL12-like/CXCR5-like candidate case study.}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\linewidth]{../RESULTS/figures/scrna_benchmarking/annotation_source_per_cluster.png}
-\caption{\textbf{Supplementary Fig. S4.} Annotation support for top marker genes across lamprey immune clusters. The top-marker sets are dominated by named Ensembl genes together with many anonymous structurally supported loci; directly named rescued cross-species assignments are present but do not dominate, and novel Evo2-only models contribute little to these particular cluster-defining markers. This panel therefore serves as a supplementary accounting of annotation provenance rather than as the central single-cell validation panel.}
+\caption{\textbf{Supplementary Fig. S4.} Annotation support for top marker genes across the curated immune-subset clusters in the legacy Ensembl+Evo2 sandbox branch (not the RefSeq production branch). The top-marker sets are dominated by named Ensembl genes together with many anonymous structurally supported loci; directly named rescued cross-species assignments are present but do not dominate, and novel Evo2-only models contribute little to these particular cluster-defining markers. This panel serves as a supplementary accounting of annotation provenance in the legacy branch rather than as the central single-cell validation panel.}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.95\linewidth]{../RESULTS/figures/scrna_benchmarking/doublet_ambient_qc.png}
-\caption{\textbf{Supplementary Fig. S5.} Doublet and ambient-RNA quality control for the lamprey immune scRNA-seq analysis. The top row shows total UMI counts, genes detected, and UMI-per-detected-gene complexity across the four immune states. The bottom row shows representative globin-linked, stress/iron, and VLRA-associated marker distributions. None of these diagnostics support the interpretation that the oxidative iron-handling and iron-associated VLR-linked populations are dominated by technical doublets or ambient RNA contamination. These diagnostics are consistent with a biological origin of the mixed adaptive-state/iron-recycling signature and argue against a simple clustering artifact.}
+\caption{\textbf{Supplementary Fig. S5.} Doublet and ambient-RNA quality control on the RefSeq+Evo2+VLR immune subset shown in Figs.~6B and~7 (2,377 cells, nine Leiden clusters grouped into four annotated cell states). Top row: total UMI counts, genes detected, and UMI-per-detected-gene complexity per state; the iron-associated states carry only 1.26--1.42$\times$ the UMI of their adaptive-lineage counterparts (T-like, B-like), well below the $\sim$2$\times$ expected for doublets. Bottom row: ferritin (\textit{FTH1}), the stress/iron marker \textit{MIF}, and the directly measured B-like receptor (\textit{VLRB}) per state; the iron markers are state-enriched rather than uniformly ambient, and the lineage VLR and iron/stress markers are co-expressed within the same cells (70--97\% of iron-state cells; $|r|\le0.35$). None of these diagnostics support a technical doublet or ambient-RNA origin, supporting the oxidative iron-handling and iron-associated VLR-linked clusters as genuine mixed adaptive/iron-handling states.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{../RESULTS/figures/scrna_benchmarking/clustering_robustness.png}
+\caption{\textbf{Supplementary Fig. S6.} Statistical robustness of the immune-subset clustering to dimensionality and resolution choices. (A) PCA variance scree for the immune subset; the geometric elbow falls at $\sim$7 principal components, with a low-variance noise tail beyond. (B) Leiden cluster count as a function of resolution across principal-component counts (10--50 PCs). The cluster count drifts modestly within a narrow band, but the four biologically interpreted programs --- the \vlra{} T-like, \vlrb{} B-like, oxidative iron-handling, and iron-associated VLR-linked states --- are recovered in all 15 (PC, resolution) combinations tested, so the biological conclusions do not depend on the specific parameter values. The reported analysis uses 50 PCs, $n_{\mathrm{neighbors}}=15$ (scanpy/Seurat standard), and Leiden resolution 0.8.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{../RESULTS/figures/suppfig_immune_family_expansion_full.png}
+\caption{\textbf{Supplementary Fig. S7.} Full immune family expansion table accompanying main-text Fig.~3C. Under the current RefSeq baseline and structural-rescue symbol resolution, Evo2 rescue concentrates in the Complement family ($+48$ members above 116 baseline, $1.41\times$). The remaining six families surveyed --- Chemokines (CXC, CC), Immunoglobulins (IG), Interleukins (IL) and Receptors, Kinases (JAK, STAT, MAPK), Interferon and Effectors (IFN, IFI), and Toll-like Receptors (TLR) --- are flat at $1.00\times$ in this accounting because the structural-rescue layer has not yet resolved Evo2-rescued members for those families above the RefSeq baseline. We report the full table here for completeness so readers can compare the Complement signal against the rest of the surveyed families without inferring breadth from the collapsed main-text panel.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{../RESULTS/figures/scrna_benchmarking/esm_cross_species_umap.png}
+\caption{\textbf{Supplementary Fig. S8.} Cross-species ESM-2 embedding UMAP of the mean-pooled protein vectors used in the annotation workflow. The left panel colors points by species and the right panel colors them by a conservative gene-module label where one is available; unlabeled proteins remain grey. The panel is descriptive, not a validation benchmark. It shows the geometry of the embedding space that underlies the structural similarity mapping used throughout the manuscript, and it provides a visual companion to the species- and family-level summaries in the main text. The paired coordinate table is stored in \texttt{RESULTS/tables/esm\_cross\_species\_umap\_coords.csv}.}
+\label{suppfig:esm_cross_species_umap}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{../RESULTS/figures/suppfig_s9_zebrafish_validation_summary.png}
+\caption{\textbf{Supplementary Fig. S9.} Zebrafish companion benchmark for the rescue layer. The same withheld-gene protocol on zebrafish rescues 23 withheld genes under the strict setting and raises full-truth coverage from 0.900204 to 0.901109. This is a lower-bound rescue assay, not a divergence benchmark.}
+\label{suppfig:zebrafish_companion}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{../RESULTS/figures/suppfig_s10_pathway_axis_scatter.png}
+\caption{\textbf{Supplementary Fig. S10.} Scatter plot comparing the two Reactome ranking axes used in main-text Fig.~4C,D. The x-axis shows the signed $-\log_{10}$(FDR) for the lamprey-minus-octopus branch-shift statistic ($\Delta S$); the y-axis shows the signed $-\log_{10}$(FDR) for the maximum-lamprey similarity statistic. Positive values on each axis indicate that the pathway is enriched (Up) relative to the human background. The upper-right quadrant contains pathways with both a vertebrate-biased shift and high absolute lamprey representation; immune-related terms (Fc receptor signaling, complement, antigen presentation) cluster there. The upper-left quadrant contains pathways with high absolute lamprey similarity but neutral or outgroup-biased shift; the lower-right quadrant shows vertebrate-biased terms with low absolute lamprey hits. Red points are the top 8 pathways from each axis; grey points are background. The figure shows why both axes are retained in the main text: they recover overlapping but distinct pathway subsets.}
+\label{suppfig:pathway_axis_scatter}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\linewidth]{../RESULTS/figures/fig2_panel_c_pathways_with_drivers.png}
+\caption{\textbf{Supplementary Fig. S11.} Immune Reactome terms collapsed by shared lamprey driver genes, accompanying the vertebrate-biased structural cohort analysis in main-text Fig.~3. Cards name the shared driver genes, badges report the number of terms per module, and terminal markers show the best FDR per module. Of the 15 highest-ranked modules by absolute signed log FDR, 14 represent conserved or expanded terms and 1 (Dectin-2 / mucin-like pathway, Direction$=$Down) falls on the divergent side; the divergent side is sparse under current RefSeq+Evo2 symbol resolution. This panel was moved to the supplement to allow the main-text figure to foreground the family-level Evo2 rescue result and preserve visual space for the trajectory panels in Fig.~4.}
+\label{suppfig:immune_driver_modules}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.70\linewidth]{../RESULTS/figures/fig1_panel_c_structure.png}
+\caption{\textbf{Supplementary Fig. S12.} Distribution-level view of structural fidelity across the 69,155-locus combined catalog, complementing the individual-locus rescue-space scatter in main-text Fig.~2B. The distribution shows how structural support scores are spread across the combined RefSeq and Evo2 catalog entries.}
+\label{suppfig:structural_fidelity}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{../RESULTS/figures/suppfig_s13_threshold_sensitivity.png}
+\caption{\textbf{Supplementary Fig. S13.} Sensitivity of the structural rescue catalog to the similarity threshold $S$. Left panel: total rescue-space loci; right panel: named cross-species similarity groups. Both counts are flat from $S=0.90$ to $S=0.9587$ (the manuscript threshold; dashed red line) because all loci in the rescue class already satisfy the $S \ge 0.9587$ floor by construction. Counts begin declining at $S=0.96$ and fall sharply above $S=0.98$ (14{,}749 loci; 887 named groups). The nearest grid point above the stricter $S \ge 0.9745$ benchmark setting is $S=0.975$, which retains 26{,}284 loci and 1{,}036 named groups. The data underlying this figure are reported in Supplementary Table~S7.}
+\label{suppfig:threshold_sensitivity}
+\end{figure}
+
+\paragraph{Embedding-space confidence proxy.} To assess whether the embedding-space placement of DIAMOND-dark Evo2 loci correlates with sequence evidence, we computed a \emph{local density score} for each Evo2 protein as the mean cosine similarity to its $K=10$ nearest human protein neighbors in the full 1280-dimensional ESM-2 space (using a 5,000-protein random sample from the human proteome; random seed = 42). DIAMOND-dark rescue loci that acquire a human sequence hit under jackhmmer (3 iterations, $E \le 0.01$) had a lower mean similarity to the nearest-10 human neighbors ($\bar{s} = 0.799$) than loci that remain dark after jackhmmer search ($\bar{s} = 0.935$; Mann-Whitney $U$, $p < 0.0001$; Supplementary Fig.~S15). This pattern is consistent with the rescue-space hypothesis: jackhmmer-detectable loci have specific sequence-to-sequence correspondences (narrow embedding neighborhood), whereas DIAMOND-dark rescue loci have diffuse structural similarity distributed across many human proteins (broad embedding neighborhood)---a fold-level resemblance without a single detectable sequence match. Per-locus embedding confidence scores and the jackhmmer cross-validation table are in \texttt{RESULTS/tables/evo2\_embedding\_confidence.csv} and \texttt{RESULTS/tables/jackhmmer\_embedding\_confidence\_comparison.csv}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{../RESULTS/figures/suppfig_s14_esm2_stability.png}
+\caption{\textbf{Supplementary Fig. S14.} ESM-2 embedding-space rescue-ranking stability under random dimensionality reduction. Rescue-ranking Spearman $\rho$ (vs.\ the full 1280-dimension ranking) is shown as a function of random projection dimension, averaged over five independent random projections (error bars: 95\% CI). At $d=256$ (one-fifth the ESM-2 650M hidden size), $\rho = 0.989$; at $d=640$ (matching the ESM-2 150M hidden size), $\rho = 0.995$. Rankings are stable ($\rho > 0.98$) down to 128 dimensions, indicating that the rescue catalog is not an artifact of the specific 1280-dimensional ESM-2 650M configuration. The analysis used 500 randomly sampled Evo2 lamprey proteins as queries and 2{,}000 randomly sampled human reference proteins (random seed = 42). Full results are in \texttt{RESULTS/tables/esm2\_projection\_stability.csv}.}
+\label{suppfig:esm2_stability}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{../RESULTS/figures/suppfig_s15_embedding_confidence.png}
+\caption{\textbf{Supplementary Fig. S15.} Embedding-space confidence analysis for DIAMOND-dark Evo2 loci. \textbf{(A)} UMAP-space density: non-rescue Evo2 additions cluster close to human proteins (mean distance 0.27 UMAP units), while DIAMOND-dark rescue loci are more variable (mean 1.05) and twilight-zone rescue loci are more distant (mean 2.00). The pattern reflects the rescue-space hypothesis: non-rescue loci have direct human sequence analogs; rescue loci occupy sparser regions of the human proteome landscape in embedding space. \textbf{(B)} Full-embedding-space cross-validation (50-locus jackhmmer dark sample; 5,000-protein random human reference). DIAMOND-dark loci that remain undetectable after three-iteration jackhmmer search (\emph{still dark}) have higher mean cosine similarity to their nearest-10 human neighbors than those that acquire a detectable hit (\emph{detectable}), consistent with a diffuse fold-level resemblance rather than a targeted sequence match. Difference is highly significant (Mann-Whitney $U$, $p < 0.0001$). Source tables: \texttt{RESULTS/tables/evo2\_embedding\_confidence.csv} and \texttt{RESULTS/tables/jackhmmer\_embedding\_confidence\_comparison.csv}.}
+\label{suppfig:embedding_confidence}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{../RESULTS/figures/supp_cluster_evo2_fraction.png}
+\caption{\textbf{Supplementary Fig. S17.} Rescued-gene namespace contributions to cluster-defining markers in the lamprey immune atlas. Each bar shows the percentage of Wilcoxon top-50 markers (Benjamini--Hochberg padj $< 0.10$) that originate from the Evo2 foundation-model pipeline (blue) or the manually lifted VLR genes (red) for each of the nine \texttt{leiden\_refseq\_subset} clusters. VLR genes contribute 2--4\% of top markers in 7 of 9 clusters; the two clusters without VLR markers (Clusters 4 and 5) both express \texttt{VLRA\_diversity} at $\ge 74\%$ of cells but without between-cluster discriminating power. No Evo2-prefixed gene reaches top-50 significance in any cluster individually; the collective Evo2 contribution to cluster resolution is established by the same-cell ablation shown in main-text Fig.~6C (9 clusters with Evo2+VLR vs.\ 7 clusters on the same cells using RefSeq genes only). Source tables: \texttt{RESULTS/tables/supp\_cluster\_namespace\_summary.tsv} (Supplementary Table~S10) and \texttt{RESULTS/tables/supp\_cluster\_rescued\_gene\_contributions.tsv} (Supplementary Table~S9). Generator: \texttt{SCRIPTS/07\_analysis\_figures/generate\_cluster\_rescued\_gene\_supplement.py}.}
+\label{suppfig:cluster_namespace}
 \end{figure}
 
 \bibliography{references}

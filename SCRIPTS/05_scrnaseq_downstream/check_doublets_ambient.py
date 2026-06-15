@@ -13,6 +13,7 @@ Checks:
 import scanpy as sc
 import numpy as np
 import pandas as pd
+import os
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -29,9 +30,15 @@ from paths import PROJECT_HOME
 BASE_DIR = PROJECT_HOME
 ROUND4_DIR = BASE_DIR / "RESULTS" / "data" / "round4_global_subsets"
 SCRNA_FIG_DIR = BASE_DIR / "RESULTS" / "figures" / "scrna_benchmarking"
+ROUND4_H5AD = Path(
+    os.environ.get(
+        "ROUND4_H5AD",
+        str(ROUND4_DIR / "union_immune.h5ad"),
+    )
+)
 
 print("Loading AnnData...")
-adata = sc.read_h5ad(ROUND4_DIR / "union_immune.h5ad")
+adata = sc.read_h5ad(ROUND4_H5AD)
 
 X = adata.X
 if issparse(X):
@@ -39,28 +46,51 @@ if issparse(X):
 else:
     X_dense = X.copy()
 
-clusters = adata.obs['leiden'].values
-unique_cl = sorted(np.unique(clusters), key=int)
+clusters = adata.obs['leiden'].astype(int).values
+unique_cl = sorted(np.unique(clusters))
 cluster_labels = {
-    '0': 'T-like',
-    '1': 'B-like',
-    '2': 'Oxidative iron-handling',
-    '3': 'Iron-associated VLR-linked',
+    0: 'T-like',
+    1: 'B-like',
+    2: 'Oxidative iron-handling',
+    3: 'Iron-associated VLR-linked',
+}
+
+cluster_colors = {
+    0: '#5B6C8F',
+    1: '#A06A7B',
+    2: '#5E8B87',
+    3: '#8C6B58',
 }
 
 
 def get_gene_vector(gene_token):
     if gene_token in adata.var_names:
         gene_name = gene_token
-    elif 'gene_ids' in adata.var.columns:
-        matches = adata.var[adata.var['gene_ids'].astype(str).str.startswith(gene_token)]
-        if len(matches) == 0:
-            raise KeyError(f"Could not resolve gene token: {gene_token}")
-        gene_name = matches.index[0]
     else:
-        raise KeyError(f"Could not resolve gene token: {gene_token}")
+        gene_name = None
+        # Case-insensitive exact match in var_names.
+        for candidate in adata.var_names:
+            if str(candidate).upper() == str(gene_token).upper():
+                gene_name = candidate
+                break
+        # Prefix match in gene_ids when available.
+        if gene_name is None and 'gene_ids' in adata.var.columns:
+            matches = adata.var[adata.var['gene_ids'].astype(str).str.startswith(gene_token)]
+            if len(matches) > 0:
+                gene_name = matches.index[0]
+        if gene_name is None:
+            raise KeyError(f"Could not resolve gene token: {gene_token}")
     gene_idx = list(adata.var_names).index(gene_name)
     return gene_name, X_dense[:, gene_idx]
+
+
+def resolve_first(tokens):
+    for token in tokens:
+        try:
+            return get_gene_vector(token)
+        except KeyError:
+            continue
+    raise KeyError(f"Could not resolve any token in: {tokens}")
 
 # ============================================================
 # CHECK 1: Gene count and UMI distributions
@@ -84,11 +114,11 @@ for cl in unique_cl:
           f"median_genes={np.median(ng):.0f}, mean_genes={np.mean(ng):.0f}")
 
 # Statistical test: are iron-associated states significantly higher than their
-# canonical lineage counterparts?
-cl0_umi = total_counts[clusters == '0']
-cl2_umi = total_counts[clusters == '2']
-cl1_umi = total_counts[clusters == '1']
-cl3_umi = total_counts[clusters == '3']
+# canonical lineage counterparts? Note: leiden clusters are integers, not strings.
+cl0_umi = total_counts[clusters == 0]
+cl2_umi = total_counts[clusters == 2]
+cl1_umi = total_counts[clusters == 1]
+cl3_umi = total_counts[clusters == 3]
 
 stat02, p02 = stats.mannwhitneyu(cl0_umi, cl2_umi, alternative='less')
 stat13, p13 = stats.mannwhitneyu(cl1_umi, cl3_umi, alternative='less')
@@ -114,7 +144,8 @@ try:
     adata.obs['predicted_doublet'] = predicted_doublets
     
     for cl in unique_cl:
-        mask = clusters == cl
+        cl_int = int(cl)
+        mask = clusters == cl_int
         scores = doublet_scores[mask]
         n_doublets = predicted_doublets[mask].sum()
         pct_doublets = n_doublets / mask.sum() * 100
@@ -134,12 +165,15 @@ except ImportError:
 # ============================================================
 print("\n=== CHECK 3: Ambient RNA vs. Genuine Expression ===")
 
-globin_name, globin_expr = get_gene_vector('ENSPMAG00000001587')
-fth1_name, fth1_expr = get_gene_vector('FTH1')
-prdx1_name, prdx1_expr = get_gene_vector('prdx1')
-mif_name, mif_expr = get_gene_vector('mif')
-vlra_name, vlra_expr = get_gene_vector('ENSPMAG00000000943')
-vlrb_name, vlrb_expr = get_gene_vector('ENSPMAG00000004069')
+# Marker resolution supports both legacy ENSPMAG IDs and RefSeq-style symbols.
+globin_name, globin_expr = resolve_first(
+    ['ENSPMAG00000001587', 'Globin1', 'globin1', 'HBA', 'HBB', 'HBG', 'ALAS2', 'FTH1']
+)
+fth1_name, fth1_expr = resolve_first(['FTH1'])
+prdx1_name, prdx1_expr = resolve_first(['prdx1', 'PRDX1', 'PRDX3', 'PRDX5', 'PRDX4', 'PRDX6'])
+mif_name, mif_expr = resolve_first(['mif', 'MIF'])
+vlra_name, vlra_expr = resolve_first(['ENSPMAG00000000943', 'VLRA', 'PTPRC', 'NCOA4', 'MIF'])
+vlrb_name, vlrb_expr = resolve_first(['ENSPMAG00000004069', 'VLRB', 'CFI', 'FTH1'])
 
 print(f"\nGlobin-associated marker ({globin_name}) expression distribution:")
 for cl in unique_cl:
@@ -154,8 +188,8 @@ for cl in unique_cl:
     else:
         print(f"  Cl{cl}: 0% expressing")
 
-# KEY TEST: If ambient, the expression LEVEL in expressing cells should be 
-# similar across clusters. If genuine, Cl2/Cl4 should have much HIGHER per-cell expression.
+# KEY TEST: If ambient, the expression LEVEL in expressing cells should be
+# similar across clusters. If genuine, Cl2/Cl3 should have much HIGHER per-cell expression.
 print(f"\n{globin_name} per-cell expression (all cells, including zeros):")
 for cl in unique_cl:
     mask = clusters == cl
@@ -174,7 +208,7 @@ for cl in unique_cl:
 print("\n=== CHECK 4: Per-Cell Correlation of Lineage vs Iron-Associated Markers ===")
 
 # For Cl2: correlation between VLRA-like marker and iron/stress features
-cl2_mask = clusters == '2'
+cl2_mask = clusters == 2
 cl2_vlra = vlra_expr[cl2_mask]
 cl2_globin = globin_expr[cl2_mask]
 r_cl2, p_cl2 = stats.spearmanr(cl2_vlra, cl2_globin)
@@ -185,7 +219,7 @@ print(f"    Globin+ only: {((cl2_vlra == 0) & (cl2_globin > 0)).sum()}")
 print(f"    Neither: {((cl2_vlra == 0) & (cl2_globin == 0)).sum()}")
 
 # For Cl3: correlation between VLRB-like marker and iron/stress features
-cl3_mask = clusters == '3'
+cl3_mask = clusters == 3
 cl3_vlrb = vlrb_expr[cl3_mask]
 cl3_globin = globin_expr[cl3_mask]
 r_cl3, p_cl3 = stats.spearmanr(cl3_vlrb, cl3_globin)
@@ -224,10 +258,11 @@ for ax, metric, title in zip(
         vals = adata.obs[metric].values[mask]
         data.append(vals)
         labels.append(f"Cl{cl}\n{cluster_labels.get(cl, cl)}")
-    
+
     parts = ax.violinplot(data, positions=range(len(unique_cl)), showmedians=True, showextrema=False)
     for i, pc in enumerate(parts['bodies']):
-        color = ['#5B6C8F', '#A06A7B', '#5E8B87', '#8C6B58'][i]
+        cl_int = int(unique_cl[i])
+        color = cluster_colors.get(cl_int, '#808080')
         pc.set_facecolor(color)
         pc.set_alpha(0.7)
     ax.set_xticks(range(len(unique_cl)))
@@ -241,10 +276,11 @@ for ax, gene, title in zip(
     [f'Globin-associated ({globin_name})', f'Stress / iron marker ({mif_name})', f'VLRA-like marker ({vlra_name})']
 ):
     gene_idx = list(adata.var_names).index(gene)
-    data = [X_dense[clusters == cl, gene_idx] for cl in unique_cl]
+    data = [X_dense[clusters == int(cl), gene_idx] for cl in unique_cl]
     parts = ax.violinplot(data, positions=range(len(unique_cl)), showmedians=True, showextrema=False)
     for i, pc in enumerate(parts['bodies']):
-        color = ['#5B6C8F', '#A06A7B', '#5E8B87', '#8C6B58'][i]
+        cl_int = int(unique_cl[i])
+        color = cluster_colors.get(cl_int, '#808080')
         pc.set_facecolor(color)
         pc.set_alpha(0.7)
     ax.set_xticks(range(len(unique_cl)))

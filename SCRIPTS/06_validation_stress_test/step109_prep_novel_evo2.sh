@@ -19,7 +19,7 @@ else
 fi
 
 GTF_FILE="${GTF_FILE:-$PROJECT_LAB/functional_annotation/evo2_novel_only.gtf}"
-GENOME_FASTA="${GENOME_FASTA:-$PROJECT_SCRATCH/genome.clean.fasta}"
+GENOME_FASTA="${GENOME_FASTA:-$PROJECT_HOME/RESULTS/final_annotation/ensembl_plus_evo2.fasta}"
 OUTPUT_DIR="${OUTPUT_DIR:-$PROJECT_SCRATCH/functional_annotation}"
 
 export GTF_FILE

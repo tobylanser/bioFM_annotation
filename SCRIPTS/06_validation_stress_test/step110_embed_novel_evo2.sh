@@ -76,16 +76,28 @@ def main():
         try:
             embedding_dict = torch.load(OUTPUT_PT, map_location='cpu')
             print(f"Loaded {len(embedding_dict)} existing embeddings.")
-        except:
-            print("Could not load existing file, starting fresh.")
+        except Exception as e:
+            print(f"WARNING: Could not load existing file ({e}); starting fresh.")
 
     # Load sequences
     # For Evo2 novel models, IDs are already unique transcript names
     sequences = []
     truncated = 0
     raw_lengths = []
+    input_count = 0
+    had_stops = 0
+    had_ambiguous = 0
+
     for record in SeqIO.parse(PROTEIN_FASTA, "fasta"):
-        cleaned = str(record.seq).replace('*', '').replace('X', '')
+        input_count += 1
+        raw_seq = str(record.seq)
+
+        if '*' in raw_seq:
+            had_stops += 1
+        if 'X' in raw_seq:
+            had_ambiguous += 1
+
+        cleaned = raw_seq.replace('*', '').replace('X', '')
         raw_lengths.append(len(cleaned))
         if len(cleaned) > 1022:
             truncated += 1
@@ -99,10 +111,22 @@ def main():
     if raw_lengths:
         print(f"Raw protein length range: {min(raw_lengths)}-{max(raw_lengths)} aa")
         print(f"Proteins truncated to 1022 aa: {truncated}")
+    if had_stops > 0:
+        print(f"WARNING: {had_stops} proteins contain stop codons (*) - may indicate truncated ORFs")
+    if had_ambiguous > 0:
+        print(f"WARNING: {had_ambiguous} proteins contain ambiguous residues (X) - check upstream translation quality")
     
+    if input_count == 0:
+        raise SystemExit(f"ERROR: No protein sequences found in {PROTEIN_FASTA}.")
+
     if not sequences:
-        print("All done!")
-        return
+        if embedding_dict:
+            print("All done!")
+            return
+        raise SystemExit(
+            "ERROR: No sequences were eligible for embedding after cleanup/length filtering. "
+            "Check the upstream protein FASTA and GTF/genome inputs."
+        )
 
     # Inference
     batch_size = 16 # Increased for L40S VRAM

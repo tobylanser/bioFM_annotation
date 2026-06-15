@@ -13,7 +13,12 @@ Classes:
   - Low structure / unassigned: all remaining loci.
 
 This uses the manuscript structural catalog universe:
-  10,415 Ensembl loci + 20,871 novel Evo2 loci = 31,286 total.
+  48,284 RefSeq loci (GCF_048934315.1) + 20,871 novel Evo2 loci = 69,155 total.
+
+Frozen inputs (2026-05-20):
+  BASELINE_CSV: final_annotation_refseq/evo2_consensus_annotation_refseq_20260520_frozen.csv
+  EVO2_CSV:     final_annotation_refseq/evo2_consensus_annotation_refseq_20260520_frozen.csv
+  SEQ_TSV:      RESULTS/data/diamond/lamprey_vs_human_seqid_refseq_frozen_20260520.tsv
 """
 
 from pathlib import Path
@@ -29,14 +34,25 @@ import seaborn as sns
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
 sys.path.insert(0, str(CONFIG_DIR))
 
-from paths import PROJECT_HOME, PROJECT_SCRATCH
+from paths import PROJECT_HOME, PROJECT_SCRATCH, PROJECT_LAB
 
 BASE = PROJECT_HOME
-SCRATCH = PROJECT_SCRATCH / "final_annotation"
+SCRATCH = PROJECT_SCRATCH / "final_annotation_refseq"
+LAB = PROJECT_LAB / "final_annotation_refseq"
 
-ENSEMBL_CSV = SCRATCH / "ensembl_consensus_annotation.csv"
-EVO2_CSV = Path(os.environ.get("EVO2_CSV", str(SCRATCH / "evo2_consensus_annotation_cfgfix_20260316.csv")))
-SEQ_TSV = BASE / "RESULTS/data/diamond/lamprey_vs_human_seqid_current.tsv"
+BASELINE_CSV = Path(
+    os.environ.get(
+        "BASELINE_CSV",
+        str(LAB / "refseq_consensus_annotation.csv"),
+    )
+)
+EVO2_CSV = Path(os.environ.get("EVO2_CSV", str(SCRATCH / "evo2_consensus_annotation_refseq_20260520_frozen.csv")))
+SEQ_TSV = Path(
+    os.environ.get(
+        "SEQ_TSV",
+        str(BASE / "RESULTS/data/diamond/lamprey_vs_human_seqid_refseq_frozen_20260520.tsv"),
+    )
+)
 
 OUT_TABLE = BASE / "RESULTS/tables/full_rescue_space_classification.csv"
 OUT_SUMMARY = BASE / "RESULTS/tables/full_rescue_space_summary.csv"
@@ -49,14 +65,28 @@ MANUSCRIPT_NOVEL_EVO2 = 20871
 
 
 def load_structural_catalog():
-    df_ens = pd.read_csv(ENSEMBL_CSV).rename(columns={"ensembl_id": "gene_id"})
-    df_ens["annotation_source"] = "Ensembl"
+    df_base = pd.read_csv(BASELINE_CSV)
+    if "ensembl_id" in df_base.columns:
+        base_id_col = "ensembl_id"
+    elif "refseq_protein_id" in df_base.columns:
+        base_id_col = "refseq_protein_id"
+    elif "gene_id" in df_base.columns:
+        base_id_col = "gene_id"
+    else:
+        raise ValueError(
+            f"Baseline CSV missing recognizable ID column: {BASELINE_CSV} "
+            "(expected one of ensembl_id/refseq_protein_id/gene_id)"
+        )
+    df_base = df_base.rename(columns={base_id_col: "gene_id"})
+    if "confidence" not in df_base.columns:
+        df_base["confidence"] = "High"
+    df_base["annotation_source"] = "Baseline"
 
     df_evo = pd.read_csv(EVO2_CSV)
     df_evo = df_evo[df_evo["confidence"] == "High"].rename(columns={"braker_id": "gene_id"})
     df_evo["annotation_source"] = "Evo2"
 
-    ens_names = set(df_ens["final_name"].dropna().astype(str).str.upper())
+    ens_names = set(df_base["final_name"].dropna().astype(str).str.upper())
     df_evo_novel = df_evo[~df_evo["final_name"].astype(str).str.upper().isin(ens_names)].copy()
 
     # Preserve the manuscript structural catalog size.
@@ -64,13 +94,15 @@ def load_structural_catalog():
     df_evo_novel = df_evo_novel.sort_values("human_score", ascending=False).head(MANUSCRIPT_NOVEL_EVO2)
 
     keep_cols = ["gene_id", "final_name", "human_score", "annotation_source", "confidence"]
-    combined = pd.concat([df_ens[keep_cols], df_evo_novel[keep_cols]], ignore_index=True)
+    combined = pd.concat([df_base[keep_cols], df_evo_novel[keep_cols]], ignore_index=True)
     combined["gene_id"] = combined["gene_id"].astype(str).str.split(".").str[0]
     combined["human_score"] = pd.to_numeric(combined["human_score"], errors="coerce")
     return combined
 
 
 def load_sequence_hits():
+    if not SEQ_TSV.exists():
+        raise FileNotFoundError(f"Sequence identity table not found: {SEQ_TSV}")
     cols = [
         "gene_id", "human_gene", "pident", "length", "mismatch", "gapopen",
         "qstart", "qend", "sstart", "send", "evalue", "bitscore"
@@ -138,14 +170,15 @@ def make_figure(summary):
     plot = summary.copy()
     plot["rescue_class"] = pd.Categorical(plot["rescue_class"], class_order, ordered=True)
     pivot = plot.pivot(index="rescue_class", columns="annotation_source", values="count").fillna(0)
-    pivot = pivot.loc[class_order]
+    pivot = pivot.reindex(class_order, fill_value=0)
 
     fig, axes = plt.subplots(1, 2, figsize=(12, 5), gridspec_kw={"width_ratios": [1.5, 1]})
-    colors = {"Ensembl": "#6B7FA8", "Evo2": "#C08974"}
+    baseline_source = "Baseline" if "Baseline" in pivot.columns else "Ensembl"
+    colors = {baseline_source: "#6B7FA8", "Evo2": "#C08974"}
 
     left = axes[0]
     bottom = np.zeros(len(pivot))
-    for source in ["Ensembl", "Evo2"]:
+    for source in [baseline_source, "Evo2"]:
         vals = pivot[source].values if source in pivot.columns else np.zeros(len(pivot))
         left.barh(pivot.index, vals, left=bottom, color=colors[source], edgecolor="black", linewidth=0.8, label=source)
         bottom += vals
@@ -172,7 +205,7 @@ def make_figure(summary):
                bbox=dict(boxstyle="round,pad=0.35", fc="white", ec="black", alpha=0.9),
                fontsize=11, fontweight="bold")
 
-    fig.suptitle(f"Structural rescue classification in the 31,286-gene manuscript catalog (S >= {THRESH_STRUCT:.4f})",
+    fig.suptitle(f"Structural rescue classification in the 69,155-locus RefSeq+Evo2 manuscript catalog (S >= {THRESH_STRUCT:.4f})",
                  fontsize=14, fontweight="bold", y=1.02)
     plt.tight_layout()
     fig.savefig(OUT_FIG, dpi=300, bbox_inches="tight")

@@ -2722,6 +2722,123 @@ Formalized comment:
 Proposed action:
 - Update the manuscript with a new IL4R Results subsection, a TranscriptFormer Discussion paragraph, and scRNA wording that survives a strand-aware rerun.
 
+### C115. Lock the weaker IL4R contingency framing before the full arrays finish
+
+- Date received: 2026-05-12
+- From: Preliminary partial-results review
+- Manuscript section: IL4R case study; Discussion; figure framing
+- Category: Interpretation and validation contingency
+- Priority: High
+- Status: Open
+
+Raw comment:
+> The smoke test is enough to keep the analysis pipeline moving, but the partial scores already bound the case-study claim. If the reference baseline stays in the 0.6-0.7 range and the lamprey sweep stays below that with a concordant interface, write the case study as a moderate-confidence similarity assignment with interface geometry support. If the full lamprey sweep falls much lower, replace IL4R as the lead. Also sanity-check the reference pairing before the full sweep lands, because a low reference score can reflect setup rather than family-level behavior.
+
+Formalized comment:
+- Decide now how the case study reads if the reference baseline tops out around 0.65 and the lamprey sweep tops out around 0.6 with the same interface geometry.
+- Keep the manuscript ready to narrow from "confident recovered complex" to "moderate-confidence similarity assignment with interface-level support" if that is what the full data show.
+- Check the reference baseline pairing before the full sweep lands so a setup issue does not masquerade as a family-level ceiling.
+
+Proposed action:
+- Add the weaker IL4R contingency to the checklist now so the Results draft already matches the lower-confidence interpretation if the full arrays do not improve.
+- Verify the reference-context setup against the cognate ligand pair before the final write-up.
+
+### C116. Reframe the case study around receptor-family mismatch if the reference baseline keeps pointing to GDF/BMP-like candidates
+
+- Date received: 2026-05-12
+- From: Partial reference-baseline readout
+- Manuscript section: Results; Discussion; case-study anchor
+- Category: Major scientific concerns
+- Priority: High
+- Status: Open
+
+Raw comment:
+> The focused reference-context rerun does not support a clean IL4R-family story. The top similarity assignments map to GDF/BMP-like proteins and to a few non-cytokine enzymes, and the moderate ipTM values against IL2RG and IL4R look like non-cognate interfaces rather than a specific IL4R complex. If the full sweep behaves the same way, the stronger case study is the matching cognate receptor pair for the GDF/BMP-like candidates, not IL4R.
+
+Formalized comment:
+- Treat the reference baseline as a receptor-family specificity check, not just a score checkpoint.
+- If the full sweep keeps the same pattern, move the structural case study away from IL4R and toward the cognate receptor family for the GDF/BMP-like rescued candidates.
+- Do not write the manuscript as though moderate ipTM against IL4R implies IL4R-family identity.
+
+Proposed action:
+- Add a cognate-receptor screen for the GDF/BMP-like candidates before the case-study prose hardens.
+- Keep IL4R only if the full data support family-level specificity, not just a moderate non-cognate interface.
+
+Notes:
+- The current scores look compatible with a structurally plausible but non-specific interface against the wrong receptor family.
+
+### C117. Include a canonical BMP/GDF positive control in the cognate-family screen
+
+- Date received: 2026-05-12
+- From: Partial reference-baseline readout
+- Manuscript section: Case study; Methods; validation framing
+- Category: Methods and reproducibility
+- Priority: High
+- Status: Open
+
+Raw comment:
+> If the case study shifts from IL4R to a GDF/BMP-like candidate, the cognate-family screen needs a canonical vertebrate positive control in the same run. Otherwise the lamprey scores are hard to interpret because you do not know whether the moderate ipTM reflects a model ceiling or genuine cross-species specificity. A human GDF2-BMPR2 or BMP2-BMPR1A pair is cheap to include and resolves that ambiguity.
+
+Formalized comment:
+- Add a canonical BMP/GDF complex to the cognate-family screen so the screen has a built-in ceiling check.
+- Compare the lamprey candidate scores against the positive control from the same AF-Multimer setup.
+- Use the positive control to separate model limitations from real cross-species differences.
+
+Proposed action:
+- Add the canonical vertebrate receptor-ligand pair to the receptor panel before the cognate-family rerun.
+- Report the positive-control score alongside the lamprey candidates in the case-study table.
+
+Notes:
+- The screen remains small enough that this can be added without changing the broader queue plan.
+
+### C118. Use binary receptor jobs for the BMP/GDF cognate screen
+
+- Date received: 2026-05-12
+- From: Methods planning
+- Manuscript section: Methods; case-study screen design
+- Category: Methods and reproducibility
+- Priority: High
+- Status: Open
+
+Raw comment:
+> BMP/GDF signaling uses ligand plus a type I receptor plus a type II receptor, but for this screen binary jobs are the cleaner choice. Test the ligand against the type I and type II receptors separately, keep the positive controls to GDF2-BMPR2 and BMP2-BMPR1A, and state the choice explicitly in the Methods.
+
+Formalized comment:
+- Use binary AF-Multimer jobs for the cognate-family screen rather than ternary three-chain jobs.
+- Test the lamprey candidates against the type I and type II receptor panels separately.
+- Include the positive controls GDF2-BMPR2 and BMP2-BMPR1A in the same binary design.
+
+Proposed action:
+- Add the binary design choice to the checklist and Methods notes before launch.
+- Keep ternary complexes out of the first-pass screen unless the binary screen produces an ambiguous result.
+
+Notes:
+- Binary jobs keep the interpretation tied to receptor specificity rather than chain-count noise.
+
+### C119. Keep AF-Multimer primary and add a second-method robustness check on the top cognate complexes
+
+- Date received: 2026-05-12
+- From: Methods planning
+- Manuscript section: Case study; Methods; validation framing
+- Category: Methods and reproducibility
+- Priority: High
+- Status: Open
+
+Raw comment:
+> AF-Multimer should stay the primary complex-prediction tool. For the strongest cognate pairs, run a second method such as Boltz-2 or Chai-1 as an independent check, and report MSA depth for those candidates before over-interpreting the scores. ESM3 is not the right replacement here.
+
+Formalized comment:
+- Keep AF-Multimer as the primary method for the cognate-family case study.
+- Run one second complex-prediction method on the strongest 1-2 cognate pairs as a robustness control.
+- Report MSA depth for the same candidates before drawing a family-level conclusion.
+
+Proposed action:
+- Add a second-method robustness check to the case-study plan, using Boltz-2 or Chai-1 on the top cognate pairs.
+- Keep ESM3 out of the primary screen unless monomer-fold ambiguity becomes the bottleneck.
+
+Notes:
+- The purpose is confirmation, not a method switch.
+
 Notes:
 - The live checklist now has a separate `Writing now` block that matches this instruction.
 
@@ -2771,3 +2888,391 @@ Proposed action:
 
 Notes:
 - This should be coordinated with the TranscriptFormer paragraph so the two arguments reinforce each other.
+
+### C120. Pre-commit the cognate BMPR/ActR screen outcomes before the screen lands
+
+- Date received: 2026-05-19
+- From: Post-preprint review planning
+- Manuscript section: Results; Discussion; case-study framing
+- Category: Major scientific concerns
+- Priority: High
+- Status: Open
+
+Raw comment:
+> The setup is right. 4 ligands × 4 receptors = 16 binary jobs, positive controls in-run rather than as a separate baseline, receptor panel covers both type I (BMPR1A, ACVR1) and type II (BMPR2, ACVR2A) with the canonical pairings. Roughly 4-12 hours wall clock at 4 concurrent tasks should put results in your hands today. Three patterns to watch when the analyzer lands: positive control ipTM, type specificity in positive controls, and lamprey patterns relative to positive controls. Worth pre-committing now what each outcome means for the case study: which pattern corresponds to "write it," which to "narrow the framing," and which to "look for a different lead." Settling that before the data lands keeps the post-results decision rule-based rather than emotional.
+
+Formalized comment:
+- Keep the cognate-family screen binary and in-run, with GDF2-BMPR2 and BMP2-BMPR1A as positive controls.
+- Pre-commit the interpretation rule before the analyzer returns so the case study outcome is not rewritten after the fact.
+- If the positive control is strong and the lamprey candidates show the same receptor-family preference, write the case study.
+- If the positive control is strong but the lamprey candidates remain only moderate and family-specific, narrow the framing to a receptor-family-specific similarity assignment with interface support.
+- If the positive control is weak, treat the screen as model-limited and move to a different lead.
+
+Proposed action:
+- Keep the launch focused on the binary BMPR/ActR screen already in flight, and use the outcome rule to drive the manuscript rewrite once the analyzer returns.
+
+### C121. Refresh the Immediate Workstreams section to match the BMPR cognate gate
+
+- Date received: 2026-05-19
+- From: Post-preprint review planning
+- Manuscript section: Checklist / roadmap
+- Category: Housekeeping
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> The "Immediate Workstreams" section is stale. It still names the RefSeq pilot as the hard gate and IL4R/CD83 as the case-study candidates, none of which is current. The current hard gate is the cognate-family screen results plus the C120 decision rule applied to them. Productive uses of the wait window are the strand-aware merge patch and Cell Ranger rerun, queuing ESMFold or AF2 structure predictions for Foldseek, and the TranscriptFormer Discussion paragraph. What should not start in this window is the case-study subsection itself.
+
+Formalized comment:
+- Replace the stale RefSeq/IL4R/CD83 gate with the current BMPR cognate gate.
+- Keep the strand-aware merge, Foldseek structure predictions, and TranscriptFormer paragraph in the parallel-prep/writing buckets.
+- Hold the case-study subsection until the cognate screen and C120 decision rule return.
+
+Proposed action:
+- Refresh the Immediate Workstreams section so the checklist reads correctly when opened cold.
+
+### C122. Add a sea-lamprey scope lock so the manuscript checklist cannot be mixed with L. reissneri notes
+
+- Date received: 2026-05-19
+- From: Project hygiene
+- Manuscript section: Checklist
+- Category: Housekeeping
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> We're not working with L. reissneri here. The active manuscript is sea lamprey, Petromyzon marinus, and we do not want the checklist to inherit the other branch by accident.
+
+Formalized comment:
+- Add an explicit scope lock to the journal checklist.
+- State that the sea lamprey manuscript is the only active manuscript track in this file.
+- Keep the separate L. reissneri planning branch out of the sea-lamprey manuscript roadmap.
+
+Proposed action:
+- Add a short scope-lock section at the top of the checklist and leave the L. reissneri runbook in its own branch.
+
+### C123. Move the deduplicated-count work out of the Ensembl prep bucket and defer it to the frozen RefSeq pass
+
+- Date received: 2026-05-19
+- From: Roadmap cleanup
+- Manuscript section: Checklist / execution order
+- Category: Housekeeping
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> The parallel-prep bucket still lists the deduplicated-count script on the current Ensembl-anchored catalog. My read of our earlier exchanges is that you'd decided to defer the dedup entirely to the RefSeq pass and skip the throwaway Ensembl version. If that decision still stands, this line probably belongs in the waits bucket.
+
+Formalized comment:
+- Remove the provisional Ensembl dedup path from the active workstream.
+- Keep the deduplicated count as a RefSeq-final task only.
+- Make the execution order and bucket labels match that decision.
+
+Proposed action:
+- Move dedup out of parallel prep and leave only the frozen RefSeq count in the waits bucket and execution order.
+
+### C124. State the narrow manuscript claim explicitly: similarity assignment plus structural validation, not direct orthology
+
+- Date received: 2026-05-19
+- From: Pipeline framing
+- Manuscript section: Checklist / Results framing
+- Category: Major scientific concern
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> The scripts collectively answer a narrower question than the stated goal. The upstream framework names candidates by cross-species similarity. Foldseek and AF-Multimer then check whether those named candidates keep a plausible fold and interface. That supports a rescued cross-species similarity assignment with structural and interface-level support, not direct discovery of cytokine orthologs. The receptor panel is also finite, so the screen tests curated vertebrate receptors rather than the full lamprey receptor space.
+
+Formalized comment:
+- State the manuscript claim as similarity assignment plus structural validation, not direct orthology or independent cytokine discovery.
+- Keep the receptor-panel limitation explicit.
+- Treat synteny and expression as downstream support, not as evidence this pipeline already produces.
+
+Proposed action:
+- Add a checklist guardrail that keeps the claim narrow and the manuscript language consistent with the pipeline.
+
+### C125. Add a few non-cognate receptor controls to the cognate screen if they are not already present
+
+- Date received: 2026-05-19
+- From: Specificity control
+- Manuscript section: Cognate screen / case-study validation
+- Category: Scientific strengthening
+- Priority: Medium
+- Status: Open
+
+Raw comment:
+> The cognate-family screen gets stronger if it includes 2-3 obvious non-cognate receptors as should-not-bind controls. A transferrin receptor, a complement receptor, or something equally outside the cytokine receptor family would show that the framework separates cognate from non-cognate at the receptor-family level, not just within cytokine receptors.
+
+Formalized comment:
+- Add a small non-cognate receptor control set if the live screen does not already include one.
+- Use obvious outside-family receptors so the specificity claim is receptor-family level, not only cognate-vs-cognate.
+- Keep this as a cheap follow-up rather than blocking the current run.
+
+Proposed action:
+- Queue 2-3 non-cognate negative-control receptors after the in-flight BMPR/ActR screen if the current panel does not already cover them.
+
+### C126. Keep the verified IL4R axis in the main-text plan and treat BMPR as complementary rather than a default replacement
+
+- Date received: 2026-05-19
+- From: Fresh 1IAR rerun
+- Manuscript section: Results framing / case-study selection
+- Category: Major scientific concern
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> The refreshed IL4R interface table is stronger than the moderate framing suggests. The sequence alignment check passed with offset=0 and only the expected positions 1 and 182 flagged, and all six hits clear the script's own interface threshold. The best hit reaches 75% recall and 79% precision, and the consensus residues are real IL4 contact residues. That supports keeping IL4R as a main-text interface-recognition case study, not moving it to the supplement by default.
+
+Formalized comment:
+- Keep the verified IL4R axis in the main-text case-study plan.
+- Frame it as interface-level recognition at moderate complex confidence, not as direct orthology or a high-confidence receptor complex.
+- Treat BMPR as a complementary specificity story if it lands cleanly, not an automatic replacement for IL4R.
+
+Proposed action:
+- Update the checklist guardrail so IL4R remains a live main-text case-study candidate unless later data force a demotion.
+
+Implemented:
+- Patched `lamprey_sn.tex` to use the IL4R example framing, verified numbering provenance, and the interface-mapping language with the consensus residue cluster and fold divergence noted explicitly.
+
+### C127. Lock the BMPR/ActR screen into supplement-only status under strict C120 branch 3
+
+- Date received: 2026-05-19
+- From: Post-results review
+- Manuscript section: Results framing / supplement
+- Category: Major scientific concern
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> The BMPR/ActR screen does not hold up as a parallel case study. The GDF2-BMPR2 positive control is only moderate, BMP2-BMPR1A did not complete, and the lamprey candidate pairs do not cleanly separate cognate from non-cognate interactions at the relevant ipTM range. Keep IL4R as the sole main-text case study and document BMPR/ActR as a model-limited supplementary attempt.
+
+Formalized comment:
+- Apply strict C120 branch 3 to the BMPR/ActR run.
+- Keep IL4R as the sole main-text case study.
+- Document BMPR/ActR in the supplement as a model-limited screen rather than a second case study.
+
+Proposed action:
+- Add a brief supplementary note that records the BMPR/ActR screen outcome and the weak canonical positive control.
+
+Implemented:
+- Updated `lamprey_sn.tex`, `lamprey_supplement.tex`, and `JOURNAL_SUBMISSION_CHECKLIST.md` to reflect strict branch 3 and the IL4R-only main-text framing.
+
+### C128. Separate the completed Ensembl+Evo2 scRNA branch from the pending RefSeq branch
+
+- Date received: 2026-05-19
+- From: Roadmap audit
+- Manuscript section: Checklist / scRNA execution order
+- Category: Housekeeping
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> The scRNA work is split across two branches. The Ensembl+Evo2 build is already complete and can feed downstream cluster analysis now, but the RefSeq strand-aware build is still pending and needs its own launch. Do not call the completed Ensembl branch strand-aware unless it is rerun with the strand flag set.
+
+Formalized comment:
+- Separate the completed Ensembl+Evo2 counts from the pending RefSeq strand-aware build.
+- Use the finished Ensembl+Evo2 counts now for downstream analysis.
+- Launch the RefSeq build separately before the final manuscript numbers move.
+- Do not label the completed Ensembl+Evo2 branch strand-aware unless it is rerun with the strand flag set.
+
+Proposed action:
+- Rewrite the checklist language so the two scRNA branches are named and ordered separately.
+
+Implemented:
+- Updated `JOURNAL_SUBMISSION_CHECKLIST.md` to add a scRNA branch-status block, re-scope the parallel work, and split the RefSeq rebuild from the completed Ensembl+Evo2 analysis.
+
+### C129. Rescue-gene burden is broad, not iron-specific, in the hybrid immune atlas
+
+- Date received: 2026-05-19
+- From: Hybrid rescue-enrichment check
+- Manuscript section: Fig. 5 / rescue-gene interpretation
+- Category: Results and interpretation
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> The top marker sets in the five-cluster hybrid immune atlas are dominated by ESM-2 rescued loci across all clusters. The iron-associated pair is not selectively enriched for rescued markers versus the T-like, B-like, and oxidative iron-handling clusters. The rescue layer looks broadly useful, but it does not appear to be the cluster-specific driver of the iron-associated state.
+
+Formalized comment:
+- Treat rescued loci as a general annotation gain across the hybrid immune atlas, not as an iron-cluster-specific signal.
+- Do not build the iron-associated state claim on rescue-gene enrichment.
+- Keep the with/without clustering comparison as optional validation, not as a required narrative hinge.
+
+Proposed action:
+- Preserve the rescue-enrichment summary as a supporting result, but keep the main manuscript claim centered on the immune state itself and the marker/module evidence.
+
+Implemented:
+- Added a focused rescue-gene distribution analysis for the hybrid five-cluster atlas and saved the outputs under `RESULTS/figures/scrna_benchmarking/rescue_gene_enrichment_hybrid_20260519`.
+
+### C130. Make strand awareness the safe default and keep the completed Ensembl branch provisional
+
+- Date received: 2026-05-19
+- From: Strand-aware scRNA review
+- Manuscript section: scRNA Methods; checklist; submission wrappers
+- Category: Methods and reproducibility
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> The completed Ensembl+Evo2 comparison branch is still the right sandbox for Fig. 5 iteration, but it is strand-naive unless rerun with `STRAND_AWARE_OVERLAP=1`. The launcher should fail safe by defaulting to strand-aware overlap, and the checklist should call the current branch a conservative lower bound until the RefSeq strand-aware build lands.
+
+Formalized comment:
+- Treat the completed Ensembl+Evo2 scRNA branch as a provisional lower-bound sandbox until it is rerun with strand-aware overlap filtering.
+- Make strand-aware overlap the safe default in the Ensembl launch path so future runs do not repeat the same footgun.
+- Keep the RefSeq production build on the strand-aware path and keep the manuscript wording provisional until that run lands.
+
+Proposed action:
+- Patch the Ensembl builder and launcher defaults to `STRAND_AWARE_OVERLAP=1`, update the checklist to call the current branch a lower-bound sandbox, and document the caveat in the supplement.
+
+Implemented:
+- Updated the Ensembl builder and its launcher wrappers to default to strand-aware overlap.
+- Marked the completed Ensembl+Evo2 branch as a conservative lower-bound sandbox in the journal checklist.
+- Added a supplement note that the completed Ensembl comparison branch remains conservative until the RefSeq strand-aware rerun lands.
+
+### C131. Point the strand-aware Ensembl rerun at the raw Ensembl GTF source
+
+- Date received: 2026-05-19
+- From: Rerun launch check
+- Manuscript section: scRNA build; submission wrapper
+- Category: Methods and reproducibility
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> The strand-aware Ensembl rerun failed because the old `ref_Ensembl/genes/genes.gtf.gz` backbone was not present in the current workspace. The build should use the raw Ensembl GTF source already tracked in the repo and accept plain `.gtf` input so the rerun does not depend on a vanished Cell Ranger reference directory.
+
+Formalized comment:
+- Point the Ensembl strand-aware rerun at the raw Ensembl annotation source under `data/genomes/` instead of a missing derived Cell Ranger reference directory.
+- Allow the builder to read either `.gtf` or `.gtf.gz` so the run path stays robust if the baseline input is archived in plain-text form.
+
+Proposed action:
+- Patch the builder to accept plain GTF input, default it to the repo-tracked Ensembl annotation, and relaunch the strand-aware comparison branch.
+
+Implemented:
+- Updated the builder and wrapper defaults to use `data/genomes/Petromyzon_marinus.Pmarinus_7.0.110.gtf` as the Ensembl backbone.
+- Relaunched the strand-aware Ensembl comparison branch under `strandaware_20260519`.
+
+### C132. Use the scaffold-matched combined FASTA for cfgfix bounds cleaning and transcript extraction
+
+- Date received: 2026-05-19
+- From: cfgfix rerun recovery
+- Manuscript section: scRNA build; reproducibility
+- Category: Methods and reproducibility
+- Priority: High
+- Status: Resolved
+
+Raw comment:
+> The cfgfix refresh chain is still collapsing to an empty cleaned GTF because the bounds-cleaning step is using the wrong freeze FASTA. The Evo2 shard GTF is keyed to `GL...` contigs, so the cleaning and transcript-extraction steps need the scaffold-matched combined FASTA, not the L. reissneri freeze file.
+
+Formalized comment:
+- The Evo2 cfgfix shard bundle uses `GL...` contig IDs that match the combined `ensembl_plus_evo2.fasta` scaffold headers.
+- Bounds cleaning and transcript extraction should use that scaffold-matched FASTA so valid Evo2 loci are not dropped as out-of-range.
+
+Proposed action:
+- Point the cfgfix refresh wrapper, merge step, and prep/extract defaults at `RESULTS/final_annotation/ensembl_plus_evo2.fasta`, then relaunch the chain and verify non-empty protein and embedding outputs.
+
+Implemented:
+- Updated the cfgfix refresh wrapper and downstream helpers to use the scaffold-matched combined FASTA.
+- Relaunched the cfgfix refresh chain and confirmed the prep stage now emits 214,030 transcripts and non-empty protein FASTA.
+
+### C133. Fail fast on empty outputs in the Evo2 GTF/FASTA utility path
+
+- Date received: 2026-05-19
+- From: defensive pass after cfgfix recovery
+- Manuscript section: scRNA build; reproducibility
+- Category: Methods and reproducibility
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> The wrong-FASTA failure mode is too easy to miss when the pipeline keeps running and only the downstream product goes empty. The GTF bounds cleaner, transcript extractor, and embedding launcher should stop immediately if they see zero retained features or zero eligible sequences.
+
+Formalized comment:
+- `clean_gtf_bounds.py` should fail if no GTF features survive bounds cleaning, because an empty output usually means the genome FASTA and GTF contig names do not match.
+- `extract_evo2_proteins.py` should fail if no Evo2 exons/transcripts/proteins are extracted, instead of emitting empty FASTA files.
+- The embedding step should fail if no protein sequences are eligible after cleanup and length filtering, instead of treating that as a completed run.
+
+Proposed action:
+- Add fail-fast checks to the shared utility scripts so a wrong FASTA or empty intermediate output becomes a hard error instead of a silent success.
+
+Implemented:
+- Added empty-output guards to `clean_gtf_bounds.py`, `extract_evo2_proteins.py`, and the ESM-2 embedding launcher.
+- Confirmed the current cfgfix recovery still passes all three stages with non-empty outputs.
+
+### C134. Note the live RefSeq embedding producer before any future consensus rerun
+
+- Date received: 2026-05-19
+- From: RefSeq consensus verification
+- Manuscript section: methods; reproducibility
+- Category: Workflow caveat
+- Priority: Low
+- Status: Logged
+
+Raw comment:
+> The RefSeq consensus build completed while the embedding producer job 8655204 was still running and writing `evo2_embeddings_refseq_20260323.pt`. Any future rerun of the RefSeq consensus should wait for that job to finish so the input embedding file is stable.
+
+Formalized comment:
+- `8655204` is still the active producer for `evo2_embeddings_refseq_20260323.pt`.
+- The current RefSeq outputs are valid, but any later rerun should wait for the producer job to finish before reusing that embedding file.
+
+Proposed action:
+- Keep the live-file caveat in the lab record so future reruns do not reuse a moving target.
+
+### C135. Freeze the RefSeq rescue count and point the comparison scaffold at the real hybrid GTF
+
+- Date received: 2026-05-19
+- From: dedup count and scaffold refresh
+- Manuscript section: Results; abstract; reproducibility
+- Category: Count lock and path fix
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> The frozen RefSeq dedup summary is now available, but the comparison scaffold still points `refseq_hybrid` at the stale scratch path. That keeps the hybrid branch marked absent even though the real GTF exists in the `l_reissneri_scrna_reference` tree.
+
+Formalized comment:
+- The frozen dedup summary on the RefSeq-backed catalog is `519` family-level rescue groups, or `523` fragment-merged loci, from `21,391` raw rescue loci.
+- The RefSeq comparison scaffold should read the actual frozen hybrid GTF from `l_reissneri_scrna_reference`, not the stale scratch placeholder path.
+
+Proposed action:
+- Use the frozen collapsed count in the manuscript and keep the comparison scaffold wired to the real hybrid reference path.
+
+### C136. Rerun the RefSeq consensus and frozen backbone on the completed embeddings
+
+- Date received: 2026-05-20
+- From: frozen RefSeq rerun after `8655204` completion
+- Manuscript section: Results; Methods; reproducibility
+- Category: Methods and reproducibility
+- Priority: Medium
+- Status: Resolved
+
+Raw comment:
+> Rerun the RefSeq consensus and build against the now-frozen embeddings for defensibility, and patch the legacy `8655206` consensus path so it no longer points at the missing human proteome file.
+
+Formalized comment:
+- The RefSeq consensus rerun should use the completed `evo2_embeddings_refseq_20260323.pt` file, not the in-progress snapshot.
+- The frozen rerun now yields 231,387 translated protein models with 94,485 high-confidence assignments, 136,842 medium-confidence assignments, and 60 low-confidence or unassigned.
+- The strand-aware RefSeq backbone build on the frozen consensus adds 7,872 Evo2 transcripts in the dedicated frozen output directory.
+- The legacy consensus wrapper should default to `refseq_baseline_embeddings.pt` rather than the deleted human-proteome embedding file.
+
+Proposed action:
+- Keep the manuscript and supplement aligned to the frozen RefSeq rerun outputs and retain the legacy-path fix for future reruns.
+
+### C137. Record the snapshot-vs-frozen gap before the RefSeq Cell Ranger rerun
+
+- Date received: 2026-05-20
+- From: frozen RefSeq rerun comparison
+- Manuscript section: Methods; reproducibility
+- Category: Methods and reproducibility
+- Priority: Medium
+- Status: Logged
+
+Raw comment:
+> The snapshot-to-frozen jump is large enough that future builds should not treat in-progress embeddings as a harmless placeholder.
+
+Formalized comment:
+- The RefSeq consensus rerun on the frozen embedding file increased the query set from 136,016 to 231,387 translated proteins and increased the RefSeq backbone from 5,231 to 7,872 added Evo2 transcripts.
+- In-progress snapshot inputs can understate downstream products by large fractions, so future reruns should wait for the producer file to finish before the consensus step starts.
+
+Proposed action:
+- Keep a one-line lab note on the snapshot-vs-frozen gap so future RefSeq reruns do not reuse a moving target.

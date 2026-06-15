@@ -21,8 +21,12 @@ from display_names import choose_display_name
 # ── CONFIG ──
 SCRATCH_DIR = "/dartfs-hpc/scratch/f007z2t/lamprey_annotation"
 
-# Reference proteome embeddings
-HUMAN_EMB = os.environ.get("HUMAN_EMB", f"{SCRATCH_DIR}/esm2_results/human_proteome_embeddings.pt")
+# Reference embeddings. The RefSeq baseline is now the default; HUMAN_EMB is
+# still honored as an explicit override for legacy runs.
+HUMAN_EMB = os.environ.get(
+    "HUMAN_EMB",
+    f"{SCRATCH_DIR}/esm2_results/refseq_baseline_embeddings.pt",
+)
 ZFISH_EMB = os.environ.get("ZFISH_EMB", f"{SCRATCH_DIR}/esm2_results/new_species/zebrafish_UP000000437_embeddings.pt")
 SHARK_EMB = os.environ.get("SHARK_EMB", f"{SCRATCH_DIR}/esm2_results/new_species/elephant_shark_UP000314986_embeddings.pt")
 OCT_EMB   = os.environ.get("OCT_EMB", f"{SCRATCH_DIR}/esm2_results/new_species/octopus_sinensis_UP000515154_embeddings.pt")
@@ -40,6 +44,13 @@ THRESH_VERT = float(os.environ.get("THRESH_VERT", "0.9586894512176514"))
 THRESH_MED = 0.85
 THRESH_LAMP = 0.98
 AMBIG_MARGIN = 0.005
+
+if not (0.0 <= THRESH_VERT <= 1.0):
+    raise ValueError(f"THRESH_VERT must be in [0, 1]; got {THRESH_VERT}")
+if not (0.0 <= THRESH_MED <= 1.0):
+    raise ValueError(f"THRESH_MED must be in [0, 1]; got {THRESH_MED}")
+if not (0.0 <= THRESH_LAMP <= 1.0):
+    raise ValueError(f"THRESH_LAMP must be in [0, 1]; got {THRESH_LAMP}")
 
 
 def load_embeddings(path):
@@ -81,6 +92,12 @@ def faiss_search(query_mat, target_mat, target_names):
 
 
 def choose_best_vertebrate(candidates):
+    """Return best and second-best scoring vertebrate hits by cosine similarity.
+
+    Second score always comes from the second-ranked candidate in the input list,
+    regardless of source. If only one candidate provided, second_score=0.0.
+    Candidates are expected in order: Human, Zebrafish, [optional: Shark].
+    """
     candidates.sort(key=lambda item: item[2], reverse=True)
     best_source, best_gene, best_score = candidates[0]
     second_score = candidates[1][2] if len(candidates) > 1 else 0.0
@@ -173,22 +190,26 @@ def main():
             display_name_source = "Fallback"
             confidence = "Low"
             
-            # Priority 1: Best vertebrate hit by score, not source order
+            # Priority 1: Strong vertebrate hit (human/zfish/shark) by cosine similarity
+            # THRESH_VERT=0.9586894512176514 is calibrated from null + positive controls
             if best_score >= THRESH_VERT:
                 final_name, display_name_source = choose_display_name(h_gene, best_gene, l_gene)
                 source = best_source
                 best_source_hit = best_gene
+                # AMBIG_MARGIN=0.005 distinguishes clear winner (High) from borderline (Medium)
                 if best_minus_second >= AMBIG_MARGIN:
                     confidence = "High"
                 else:
                     confidence = "Medium"
-            # Priority 3: Fallback to Lamprey reference if very strong
+            # Priority 2: Strong lamprey self-hit (Ensembl reference)
+            # THRESH_LAMP=0.98 reserves High confidence for very strong self-species matches
             elif l_score >= THRESH_LAMP:
                 final_name, display_name_source = choose_display_name(h_gene, l_gene, l_gene)
                 source = "Lamprey_Ensembl"
                 best_source_hit = l_gene
                 confidence = "High"
-            # Priority 4: Medium-confidence Human hit
+            # Priority 3: Weak vertebrate hit (human only, lower threshold)
+            # THRESH_MED=0.85 captures human hits above base null but below vertebrate null
             elif h_score >= THRESH_MED:
                 final_name, display_name_source = choose_display_name(h_gene, h_gene, l_gene)
                 source = "Human"

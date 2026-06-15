@@ -7,8 +7,16 @@
 #SBATCH --partition=standard
 #SBATCH --array=1-2
 
+set -euo pipefail
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "${SCRIPT_DIR}/../configs/lamprey_paths.sh"
+if [[ -n "${PROJECT_HOME:-}" && -f "${PROJECT_HOME}/SCRIPTS/configs/lamprey_paths.sh" ]]; then
+    source "${PROJECT_HOME}/SCRIPTS/configs/lamprey_paths.sh"
+elif [[ -n "${SLURM_SUBMIT_DIR:-}" && -f "${SLURM_SUBMIT_DIR}/SCRIPTS/configs/lamprey_paths.sh" ]]; then
+    source "${SLURM_SUBMIT_DIR}/SCRIPTS/configs/lamprey_paths.sh"
+else
+    source /dartfs-hpc/rc/home/t/f007z2t/lamprey_annotation/SCRIPTS/configs/lamprey_paths.sh
+fi
 
 # Config
 SCRATCH_DIR="${PROJECT_SCRATCH}"
@@ -18,7 +26,25 @@ OUT_SUFFIX="${OUT_SUFFIX:-Ensembl_Plus_Evo2}"
 CHEMISTRY="${CHEMISTRY:-}"
 
 # Reference: v2 Structural (BRAKER + High-Confidence Evo2)
-REF_DIR="${REF_DIR:-${SCRATCH_DIR}/cellranger_references/${REF_NAME}}"
+REF_DIR_DEFAULT="${SCRATCH_DIR}/cellranger_references/${REF_NAME}"
+REF_DIR_MKREF="${SCRATCH_DIR}/cellranger_references/mkref_${REF_NAME}"
+REF_DIR="${REF_DIR:-${REF_DIR_DEFAULT}}"
+
+is_cellranger_reference() {
+    local candidate="$1"
+    [[ -f "${candidate}/reference.json" && -f "${candidate}/genes/genes.gtf.gz" && -f "${candidate}/star/Genome" ]]
+}
+
+if ! is_cellranger_reference "$REF_DIR"; then
+    if is_cellranger_reference "${REF_DIR_MKREF}/outs/reference"; then
+        REF_DIR="${REF_DIR_MKREF}/outs/reference"
+    else
+        echo "ERROR: Cell Ranger reference is missing required files: $REF_DIR" >&2
+        echo "Expected reference.json, genes/genes.gtf.gz, and star/Genome." >&2
+        echo "Martian pipestance fallback checked: ${REF_DIR_MKREF}/outs/reference" >&2
+        exit 1
+    fi
+fi
 
 # Output
 OUT_ROOT="${SCRATCH_DIR}/cellranger_counts"

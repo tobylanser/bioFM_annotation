@@ -42,6 +42,19 @@ ROUND4_H5AD = Path(
 print("Loading AnnData...")
 adata = sc.read_h5ad(ROUND4_H5AD)
 
+
+def resolve_token(token):
+    if token in adata.var_names:
+        return token
+    if 'gene_ids' in adata.var.columns:
+        matches = adata.var[adata.var['gene_ids'].astype(str).str.startswith(token)]
+        if len(matches) > 0:
+            return matches.index[0]
+    for candidate in adata.var_names:
+        if str(candidate).upper() == str(token).upper():
+            return candidate
+    return None
+
 # === FINAL CELL TYPE ASSIGNMENTS ===
 cell_type_map = {
     '0': 'T-like (VLRA-associated)',
@@ -84,9 +97,9 @@ enspmag_markers = {
 
 var_lookup = {}
 for enspmag, (display, group) in enspmag_markers.items():
-    matches = adata.var[adata.var['gene_ids'].str.startswith(enspmag)]
-    if len(matches) > 0:
-        var_lookup[matches.index[0]] = (display, group)
+    resolved = resolve_token(enspmag)
+    if resolved is not None:
+        var_lookup[resolved] = (display, group)
 
 
 def _dot_size_to_area(dp, values):
@@ -359,11 +372,36 @@ for gene_id, display in [
     ('ENSPMAG00000009977', 'VLRB-diversity-associated'),
     ('ENSPMAG00000010309', 'LRRNT-associated'),
 ]:
-    matches = adata.var[adata.var['gene_ids'].astype(str).str.startswith(gene_id)]
-    if len(matches) > 0:
-        var_name = matches.index[0]
-        if adata.var.loc[var_name, 'n_cells'] > 3:
+    var_name = resolve_token(gene_id)
+    if var_name is not None:
+        n_cells = adata.var.loc[var_name, 'n_cells'] if 'n_cells' in adata.var.columns else 4
+        if n_cells > 3:
             vlr_lrr_markers.append((var_name, display, gene_id))
+
+if len(vlr_lrr_markers) == 0:
+    fallback = []
+    for gene, display in [
+        ('MIF', 'MIF-associated'),
+        ('CFI', 'CFI-associated'),
+        ('NCOA4', 'NCOA4-associated'),
+        ('FTH1', 'FTH1-associated'),
+    ]:
+        var_name = resolve_token(gene)
+        if var_name is not None:
+            fallback.append((var_name, display, gene))
+    vlr_lrr_markers = fallback
+
+if len(vlr_lrr_markers) == 0:
+    fig, ax = plt.subplots(figsize=(6.8, 5.4))
+    ax.scatter(umap[:, 0], umap[:, 1], c='lightgray', s=4, alpha=0.4, rasterized=True)
+    ax.set_title('No configured marker features resolved in this reference', fontsize=12, fontweight='bold')
+    ax.set_xticks([]); ax.set_yticks([])
+    plt.tight_layout()
+    plt.savefig(SCRNA_FIG_DIR / "celltype_marker_features.png", dpi=300, bbox_inches='tight')
+    print("Saved celltype_marker_features.png (fallback no-marker panel)")
+    plt.close()
+    print("\nDone!")
+    sys.exit(0)
 
 fig, axes = plt.subplots(1, len(vlr_lrr_markers), figsize=(5.4 * len(vlr_lrr_markers), 5.3))
 if len(vlr_lrr_markers) == 1:

@@ -33,4 +33,8 @@ fi
 
 conda activate esm2_env
 
+# Default to the frozen RefSeq baseline embeddings; legacy HUMAN_EMB can still
+# be overridden explicitly if a one-off comparison needs it.
+export HUMAN_EMB="${HUMAN_EMB:-${PROJECT_SCRATCH}/esm2_results/refseq_baseline_embeddings.pt}"
+
 python "${PROJECT_HOME}/SCRIPTS/07_analysis_figures/regenerate_evo2_consensus.py"
